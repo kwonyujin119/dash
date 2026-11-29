@@ -1014,7 +1014,7 @@ function shiftIn(e){const t=e.target; if(t.id==='sh-base'){if(t.value) S.shift.b
 
 const RENDER={
   pcdb:b=>{const st=GM.st||{}, pb=GM.pub||{}, mb=n=>n>=1073741824?(n/1073741824).toFixed(1)+'GB':(n/1048576).toFixed(1)+'MB';
-    b.innerHTML=`<dl class="kv"><dt>PC 서버</dt><dd>${GM.ok?`<b style="color:#0F9D6B">정상 작동 중</b>${GM.st&&GM.st.version?' · 버전 '+esc(GM.st.version):''} · ${/^http:\/\/localhost/.test(GM.url)?'이 PC':'공개 주소로 연결'}`:`<b style="color:var(--rd)">찾지 못함</b> · PC 와 서버가 켜져 있어야 합니다`}</dd>
+    b.innerHTML=`<dl class="kv"><dt>PC 서버</dt><dd>${GM.ok?`<b style="color:#0F9D6B">정상 작동 중</b>${GM.st&&GM.st.version?' · 버전 '+esc(GM.st.version):''} · ${/^http:\/\/localhost/.test(GM.url)?'이 PC':'공개 주소로 연결'}`:`<b style="color:var(--rd)">찾지 못함</b> · PC 와 서버가 켜져 있어야 합니다`+(GM.diag?(GM.diag.pub?`<div class="note" style="margin-top:8px;font-size:15px;line-height:1.65">서버가 올려 둔 주소는 있습니다${GM.diag.pub.ts?` (${ago(GM.diag.pub.ts*1000)} 갱신)`:''}. 그런데 이 기기에서 그 주소로 가는 길이 막혀 있거나, 그 뒤에 PC 가 꺼졌습니다.<br>① 아래 단추로 주소를 직접 열어 보세요. 「공마일 서버 …」 글이 보이면 길은 열려 있는 것이고, 차단 안내나 빈 화면이면 이 기기의 망(회사 망 등)이 막은 것입니다.<br>② 폰(LTE)의 0mile 에서는 연결되는지 비교해 보세요.<br><a class="btn sm" style="margin-top:8px;text-decoration:none" href="${esc(GM.diag.pub.u)}" target="_blank" rel="noopener">서버 주소 직접 열어 보기</a></div>`:`<div class="note" style="margin-top:8px;font-size:15px">서버가 올려 둔 주소를 읽지 못했습니다. PC 서버에 GitHub 토큰이 없거나 이 기기의 인터넷이 막혀 있습니다.</div>`):'')}</dd>
       <dt>접속코드</dt><dd>${!GM.ok?'-':GM.auth?'확인됨':'<b style="color:#B26B00">넣어야 합니다</b>'}</dd>
       ${GM.ok?`<dt>밖에서 접속</dt><dd>${pb.public==null?'확인하려면 서버 1.3 이 필요합니다 (10분 안에 자동으로 바뀝니다)':pb.public?`<b style="color:#0F9D6B">켜짐</b>${pb.token?' · 폰과 탭이 주소를 자동으로 찾습니다':' · GitHub 토큰이 없어 폰과 탭에는 주소를 직접 넣어야 합니다'}`:`<b style="color:#B26B00">꺼짐</b> · ${esc(pb.tunnel||'')}`}</dd>`:''}
       ${GM.ok&&GM.auth?`<dt>저장 폴더</dt><dd>${esc(st.db_dir||'-')}${st.bytes!=null?` · ${st.items||0}개 · ${mb(st.bytes||0)}`:''}</dd>
@@ -1803,7 +1803,7 @@ async function gmJson(path,opt){let r; try{r=await gmFetch(path,opt)}catch(e){se
   if(r.status===401){GM.auth=false; throw new Error('AUTH')} if(!r.ok||!j||j.ok===false) throw new Error((j&&j.error)||'HTTP_'+r.status); return j}
 async function gmFind(){const cands=[]; if(isWin) cands.push('http://localhost:4849');
   const pub=(await Promise.all(['server-url.json?t='+Date.now(),'https://raw.githubusercontent.com/kwonyujin119/dash/main/server-url.json?t='+Date.now()].map(async src=>{try{const c=new AbortController(), t=setTimeout(()=>c.abort(),5000), j=await (await fetch(src,{cache:'no-store',signal:c.signal})).json(); clearTimeout(t); const u=String(j.url||'').replace(/\/+$/,''); return /^https:\/\/[a-z0-9.\-]+$/i.test(u)?{u,ts:+j.ts||0}:null}catch(e){return null}}))).filter(Boolean).sort((a,b)=>b.ts-a.ts);
-  for(const x of pub) cands.push(x.u);
+  for(const x of pub) cands.push(x.u); GM.diag={pub:pub[0]||null,at:Date.now()};   // 못 찾았을 때 어디서 막혔는지 보여 주려고 적어 둔다
   const sv=lsj('gm0.srv.url'); if(sv&&/^https?:\/\//.test(sv)) cands.push(sv);
   for(const u of [...new Set(cands)]){try{const c=new AbortController(), t=setTimeout(()=>c.abort(),/^http:\/\/localhost/.test(u)?2500:8000), r=await fetch(u+'/api/gm/ping',{cache:'no-store',signal:c.signal,headers:GM.tok?{Authorization:'Bearer '+GM.tok}:{}}); clearTimeout(t); const j=await r.json();
       if(j&&j.app==='gongmile'){Object.assign(GM,{url:u,ok:true,auth:!!j.auth,sid:j.sid||'',pub:j,miss:0}); try{localStorage.setItem('gm0.srv.url',JSON.stringify(u))}catch(e){} return true}}catch(e){}}
