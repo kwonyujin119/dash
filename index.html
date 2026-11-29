@@ -255,6 +255,16 @@ body.fx.phone .side{background:var(--side)!important;backdrop-filter:none!import
 .mq-t button.dn span{text-decoration:line-through;color:var(--side-mu)} .mq-t button:hover span{text-decoration:underline}
 .mq-e{color:var(--side-mu);font-size:15px}
 .sbot{margin-top:auto!important;padding-top:8px}
+/* 갤러리 폴더 줄 · 오른쪽 단추 메뉴 */
+.albs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.alb{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--ln);background:var(--wh);font-size:15.5px;font-weight:600;color:var(--ink2)}
+.alb svg{font-size:17px;color:#E0A21B} .alb small{color:var(--mu);font-weight:600} .alb:hover{border-color:#B9C3D4}
+.alb.on{background:var(--ac-soft);border-color:var(--ac);color:var(--ac)} .alb.add{border-style:dashed;color:var(--mu)} .alb.add svg{color:var(--mu)}
+.cm{position:absolute;z-index:75;min-width:210px;padding:6px;border-radius:12px;background:var(--wh);border:1px solid var(--ln);box-shadow:0 16px 40px rgba(16,24,40,.26);animation:pop .14s ease-out}
+.cm button{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 12px;border-radius:8px;font-size:16px;font-weight:600;color:var(--ink);text-align:left;white-space:nowrap}
+.cm button svg{font-size:18px;color:var(--mu)} .cm button:hover,.cm button:focus-visible{background:var(--pn)} .cm button.dan,.cm button.dan svg{color:var(--rd)}
+.cm hr{border:0;border-top:1px solid var(--ln);margin:5px 4px}
+.th{-webkit-touch-callout:none}
 /* 디지털 시계 */
 .clock{flex:none;padding:2px 8px 16px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .clock div{display:flex;align-items:baseline;gap:6px}
@@ -556,7 +566,7 @@ folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2
 calc:'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01',
 trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',cal:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4',
 l:'M15 6l-6 6 6 6',r:'M9 6l6 6-6 6',panel:'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16',
-pin:'M12 17v5M8 3h8l-1 6 3 4H6l3-4z',moon:'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',menu:'M4 7h16M4 12h16M4 17h16',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2',full:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',x:'M6 6l12 12M18 6L6 18',back:'M4 12a8 8 0 1 0 3-6.2M4 4v5h5',note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
+pin:'M12 17v5M8 3h8l-1 6 3 4H6l3-4z',share:'M12 15V4M8 8l4-4 4 4M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6',moon:'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',menu:'M4 7h16M4 12h16M4 17h16',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2',full:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',x:'M6 6l12 12M18 6L6 18',back:'M4 12a8 8 0 1 0 3-6.2M4 4v5h5',note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
 spark:'M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4',image:'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 16l5-5 4 4 3-3 6 6M15.5 8.5h.01',
 globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18',compass:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z',
 monitor:'M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 21h8M12 17v4',chat:'M12 4c5 0 9 3.1 9 7s-4 7-9 7c-.9 0-1.8-.1-2.6-.3L5 20l1-3.6C4.2 15.1 3 13.2 3 11c0-3.9 4-7 9-7z',
@@ -762,14 +772,14 @@ const urlOf=o=>URLS[o.id]||(URLS[o.id]=URL.createObjectURL(o.blob));
 const sz=n=>n<1024?n+'B':n<1048576?Math.round(n/1024)+'KB':(n/1048576).toFixed(1)+'MB';
 const pick=(accept,cb)=>{const i=document.createElement('input');i.type='file';i.multiple=true;if(accept)i.accept=accept;i.onchange=()=>cb([...i.files]);i.click()};
 async function addFiles(list,f){let n=0;
-  for(const file of list){if(f==='gallery'&&!file.type.startsWith('image/')) continue; const o={id:uid(),name:file.name,type:file.type,size:file.size,at:Date.now(),f,blob:file};
+  for(const file of list){if(f==='gallery'&&!file.type.startsWith('image/')) continue; const o={id:uid(),name:file.name,type:file.type,size:file.size,at:Date.now(),f,blob:file}; if(f==='gallery'&&selAlb) o.g=selAlb;
     try{await fPut(o);FILES.push(o);n++}catch(e){toast(`「${file.name}」을 넣지 못했습니다 (저장 공간 확인)`);break}}
   if(n) toast(`${n}개를 넣었습니다`); else if(f==='gallery'&&list.length) toast('그림 파일만 넣을 수 있습니다'); refresh()}
 addEventListener('dragover',e=>e.preventDefault()); addEventListener('drop',e=>e.preventDefault());
 
 /* ── 창 ── */
 const WIN={manual:[720,620],notes:[900,580],calc:[360,540],trash:[760,540],shift:[760,860],gallery:[900,640],files:[960,580],kfolder:[880,330],tools:[560,290],sail:[760,640],find:[900,720],pcdb:[760,660]};
-let z=20, selF='f0', selN=null, selFF='dl', selG=null, shM=new Date();
+let z=20, selF='f0', selN=null, selFF='dl', selG=null, selAlb='', shM=new Date();
 function openApp(k){let w=$('#w-'+k);
   if(!w){w=document.createElement('section');w.className='win';w.id='w-'+k;const[W,H]=WIN[k],n=document.querySelectorAll('.win').length;
     const w2=Math.min(W,SW-(SW<700?12:30)), h2=Math.min(H,SH-150); w.style.cssText=`width:${w2}px;height:${h2}px;left:${Math.max(10,Math.min(SW-w2-10,(SW-w2)/2+n*36))}px;top:${Math.max(120,Math.min(SH-h2-10,(SH-h2)/2-20+n*30))}px`;
@@ -779,6 +789,7 @@ function openApp(k){let w=$('#w-'+k);
       const mv=m=>{w.style.left=Math.min(SW-120,Math.max(120-w.offsetWidth,l+(m.clientX-x0)/K))+'px';w.style.top=Math.min(SH-80,Math.max(0,t+(m.clientY-y0)/K))+'px'};
       h.addEventListener('pointermove',mv);h.addEventListener('pointerup',()=>h.removeEventListener('pointermove',mv),{once:true})});
     const b=w.querySelector('.wb'); b.addEventListener('click',e=>ACT[k]&&ACT[k](e)); if(k==='notes') b.addEventListener('input',noteIn); if(k==='shift') b.addEventListener('change',shiftIn); if(k==='sail') b.addEventListener('submit',sailForm); if(k==='pcdb') b.addEventListener('submit',gmForm);
+    if(k==='gallery') b.addEventListener('contextmenu',galleryCtx);
     if(k==='files'||k==='gallery') b.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length) addFiles([...e.dataTransfer.files],k==='gallery'?'gallery':selFF)});
   }
   w.style.zIndex=++z; RENDER[k](w.querySelector('.wb')); syncBanner(k,w.querySelector('.wb')); $('#dockwrap').classList.remove('open'); document.body.classList.remove('drawer');
@@ -863,10 +874,11 @@ const RENDER={
       <div class="fd-r"><div class="fd-tb"><b style="font-size:18px">${cur[1]}</b><span class="sp"></span><button class="btn sm pri" data-a="add">${ic('plus')}파일 넣기</button></div>
       ${list.length?`<ul class="rows">${list.map(x=>`<li>${ic(x.type.startsWith('image/')?'image':'file')}<span class="t" title="${esc(x.name)}">${esc(x.name)}</span><small>${sz(x.size)} · ${ago(x.at)}</small><button class="btn sm" data-a="open" data-id="${x.id}">열기</button>${FF.filter(f=>f[0]!==selFF).map(f=>`<button class="btn sm" data-a="mv" data-to="${f[0]}" data-id="${x.id}">→ ${f[1]}</button>`).join('')}<button class="btn sm dan" data-a="del" data-id="${x.id}" aria-label="휴지통으로">${ic('trash')}</button></li>`).join('')}</ul>`
       :`<div class="none">${selFF==='dl'?'정리할 파일을 이 창에 끌어다 놓거나 「파일 넣기」를 누르세요.<br><small>윈도우 다운로드 폴더와 자동으로 이어지지는 않습니다.</small>':'비어 있습니다. 다운로드에서 「→ '+cur[1]+'」으로 옮기세요.'}</div>`}</div></div>`},
-  gallery:b=>{const list=live('gallery'), i=list.findIndex(x=>x.id===selG), g=list[i];
-    b.innerHTML=g?`<div class="gv"><div class="fd-tb"><button class="btn sm" data-a="back">${ic('l')}목록</button><b class="t" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.name)}</b><small style="color:var(--mu)">${i+1} / ${list.length}</small><button class="btn sm" data-a="go" data-id="${list[(i-1+list.length)%list.length].id}" aria-label="이전">${ic('l')}</button><button class="btn sm" data-a="go" data-id="${list[(i+1)%list.length].id}" aria-label="다음">${ic('r')}</button><button class="btn sm dan" data-a="del" data-id="${g.id}">${ic('trash')}휴지통으로</button></div><div class="im"><img src="${urlOf(g)}" alt="${esc(g.name)}"></div></div>`
-    :`<div class="fd-tb" style="margin-bottom:14px"><span style="color:var(--mu);font-size:15.5px">${list.length}장</span><span class="sp"></span><button class="btn sm pri" data-a="add">${ic('plus')}그림 넣기</button></div>
-      ${list.length?`<div class="gg">${list.map(x=>`<button class="th" data-a="go" data-id="${x.id}" title="${esc(x.name)}"><img src="${urlOf(x)}" alt="${esc(x.name)}" loading="lazy"></button>`).join('')}</div>`:'<div class="none">그림을 이 창에 끌어다 놓거나 「그림 넣기」를 누르세요</div>'}`},
+  gallery:b=>{S.galb=S.galb||[]; if(selAlb&&!S.galb.some(a=>a.id===selAlb)) selAlb=''; const all=live('gallery'), list=selAlb?all.filter(x=>x.g===selAlb):all, i=list.findIndex(x=>x.id===selG), g=list[i];
+    b.innerHTML=g?`<div class="gv"><div class="fd-tb"><button class="btn sm" data-a="back">${ic('l')}목록</button><b class="t" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.name)}</b><small style="color:var(--mu)">${i+1} / ${list.length}</small><button class="btn sm" data-a="go" data-id="${list[(i-1+list.length)%list.length].id}" aria-label="이전">${ic('l')}</button><button class="btn sm" data-a="go" data-id="${list[(i+1)%list.length].id}" aria-label="다음">${ic('r')}</button><button class="btn sm" data-a="share" data-id="${g.id}">${ic('share')}공유</button><button class="btn sm dan" data-a="del" data-id="${g.id}">${ic('trash')}휴지통으로</button></div><div class="im" data-pic="${g.id}"><img src="${urlOf(g)}" alt="${esc(g.name)}"></div></div>`
+    :`<div class="albs"><button class="alb ${selAlb?'':'on'}" data-alb="">전체 <small>${all.length}</small></button>${S.galb.map(a=>`<button class="alb ${selAlb===a.id?'on':''}" data-alb="${a.id}" title="고치려면 오른쪽 단추(폰은 길게 누르기)">${ic('folder')}${esc(a.name)} <small>${all.filter(x=>x.g===a.id).length}</small></button>`).join('')}<button class="alb add" data-a="newalb">${ic('plus')}폴더 만들기</button></div>
+      <div class="fd-tb" style="margin-bottom:14px"><span style="color:var(--mu);font-size:15.5px">${list.length}장 · 그림을 오른쪽 단추로 누르면 공유 · 폴더로 옮기기 · 삭제</span><span class="sp"></span><button class="btn sm pri" data-a="add">${ic('plus')}그림 넣기</button></div>
+      ${list.length?`<div class="gg">${list.map(x=>`<button class="th" data-a="go" data-id="${x.id}" data-pic="${x.id}" title="${esc(x.name)}"><img src="${urlOf(x)}" alt="${esc(x.name)}" loading="lazy"></button>`).join('')}</div>`:`<div class="none">${selAlb?'이 폴더는 비어 있습니다. 「그림 넣기」를 누르거나, 다른 그림을 오른쪽 단추로 눌러 이 폴더로 옮기세요':'그림을 이 창에 끌어다 놓거나 「그림 넣기」를 누르세요'}</div>`}`},
   shift:b=>{const y=shM.getFullYear(), m=shM.getMonth(), f=mon(new Date(y,m,1)), t=ymd(new Date()), cnt={}, v=S.shift.view||'1';
     const cells=[...Array(42)].map((_,i)=>{const d=addD(f,i), s=shiftOf(d), c=SHC[s]||['#1B2230','#F4F6F9'], inM=d.getMonth()===m; if(inM&&s) cnt[s]=(cnt[s]||0)+1;
       return `<div class="sc ${inM?'':'out'} ${ymd(d)===t?'td':''} ${s==='비'||s==='휴'?'rest':''}" style="--c:${c[0]};background:${c[1]}">${d.getDate()}<em>${esc(s)}</em></div>`}).join('');
@@ -893,6 +905,26 @@ function noteIn(){const n=S.notes.find(x=>x.id===selN); if(!n) return; n.t=$('#n
 function setLink(k){const name=KL.find(x=>x[0]===k)[1], v=prompt(`${name} 주소 (https://…) · 비우면 지워집니다`,S.links[k]||'https://'); if(v===null) return; const u=v.trim();
   if(!u||u==='https://'){delete S.links[k]} else if(/^https?:\/\/[^\s"'<>]+$/.test(u)){S.links[k]=u} else return toast('https:// 로 시작하는 주소를 넣어 주세요'); save(); refresh()}
 const fileById=id=>FILES.find(x=>x.id===id);
+/* 갤러리: 공유 · 휴지통(되돌리기) · 폴더 · 오른쪽 단추 메뉴 */
+async function shareFile(o){if(!o||!o.blob) return; const f=new File([o.blob],o.name||'image',{type:o.type||o.blob.type||'image/jpeg'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:o.name||''}); return}}catch(e){if(e.name==='AbortError') return}
+  const u=URL.createObjectURL(o.blob), a=document.createElement('a'); a.href=u; a.download=o.name||'image'; a.click(); setTimeout(()=>URL.revokeObjectURL(u),6e4); toast('이 기기에는 공유 창이 없어 파일로 내려받았습니다')}
+function picTrash(o){if(!o) return; o.del=Date.now(); if(selG===o.id) selG=null; fPut(o).catch(()=>{}); refresh(); toast('휴지통으로 옮겼습니다',()=>{delete o.del; fPut(o).catch(()=>{}); refresh()})}
+function picMove(o,alb){if(!o) return; if(alb) o.g=alb; else delete o.g; o.at=o.at||Date.now(); fPut(o).catch(()=>{}); refresh(); const a=(S.galb||[]).find(x=>x.id===alb); toast(a?`「${a.name}」 폴더로 옮겼습니다`:'폴더 밖으로 옮겼습니다')}
+function ctxMenu(e,items){ctxOff(); const m=document.createElement('div'); m.className='cm'; m.id='cm'; m.setAttribute('role','menu');
+  m.innerHTML=items.map((x,i)=>x==='-'?'<hr>':`<button role="menuitem" data-i="${i}" class="${x[3]||''}">${ic(x[0])}<span>${esc(x[1])}</span></button>`).join(''); stage.appendChild(m);
+  const sr=stage.getBoundingClientRect(), x=(e.clientX-sr.left)/K, y=(e.clientY-sr.top)/K; m.style.left=Math.max(6,Math.min(SW-m.offsetWidth-6,x))+'px'; m.style.top=Math.max(6,Math.min(SH-m.offsetHeight-6,y))+'px';
+  m.onclick=ev=>{const b=ev.target.closest('[data-i]'); if(!b) return; const it=items[+b.dataset.i]; ctxOff(); it[2]()}; const f=m.querySelector('button'); if(f) f.focus()}
+function ctxOff(){const m=$('#cm'); if(m) m.remove()}
+addEventListener('pointerdown',e=>{if(!e.target.closest('#cm')) ctxOff()},true); addEventListener('keydown',e=>{if(e.key==='Escape') ctxOff()},true); addEventListener('resize',ctxOff);
+function galleryCtx(e){const pic=e.target.closest('[data-pic]'), alb=e.target.closest('[data-alb]');
+  if(pic){const o=fileById(pic.dataset.pic); if(!o) return; e.preventDefault(); const it=[['share','공유',()=>shareFile(o)],'-'];
+    for(const a of S.galb||[]) if(a.id!==o.g) it.push(['folder',`「${a.name}」 폴더로`,()=>picMove(o,a.id)]); if(o.g) it.push(['back','폴더 밖으로',()=>picMove(o,'')]);
+    if(!(S.galb||[]).length) it.push(['plus','폴더 만들어 옮기기',()=>{const name=(prompt('새 폴더 이름')||'').trim().slice(0,20); if(!name) return; const a={id:uid(),name}; S.galb=S.galb||[]; S.galb.push(a); save(); picMove(o,a.id)}]);
+    it.push('-',['trash','삭제 (휴지통으로)',()=>picTrash(o),'dan']); return ctxMenu(e,it)}
+  if(alb&&alb.dataset.alb){const a=(S.galb||[]).find(x=>x.id===alb.dataset.alb); if(!a) return; e.preventDefault();
+    ctxMenu(e,[['note','이름 바꾸기',()=>{const n=(prompt('폴더 이름',a.name)||'').trim().slice(0,20); if(!n) return; a.name=n; FILES.filter(o=>o.g===a.id).forEach(o=>fPut(o).catch(()=>{})); save(); refresh()}],
+      ['trash','폴더 지우기 (그림은 남김)',()=>{const n=FILES.filter(o=>o.g===a.id); if(!confirm(n.length?`폴더만 지웁니다. 그림 ${n.length}장은 「전체」에 남습니다.`:'폴더를 지울까요?')) return; n.forEach(o=>{delete o.g; fPut(o).catch(()=>{})}); S.galb=S.galb.filter(x=>x!==a); if(selAlb===a.id) selAlb=''; save(); refresh()},'dan']])}}
 function dropFile(o){fDel(o.id).catch(()=>{}); FILES=FILES.filter(x=>x!==o); if(URLS[o.id]){URL.revokeObjectURL(URLS[o.id]);delete URLS[o.id]}}
 const ACT={
   pcdb:e=>{const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
@@ -918,9 +950,10 @@ const ACT={
     if(a==='open'){const u=URL.createObjectURL(o.blob), x=document.createElement('a'); x.href=u; x.target='_blank'; x.rel='noopener'; if(!/^(image\/|text\/plain|application\/pdf)/.test(o.type)) x.download=o.name; x.click(); setTimeout(()=>URL.revokeObjectURL(u),6e4); return}
     if(a==='mv'){o.f=b.dataset.to; o.at=Date.now()} else if(a==='del'){o.del=Date.now(); toast('휴지통으로 옮겼습니다')}
     fPut(o).catch(()=>toast('저장하지 못했습니다')); refresh()},
-  gallery:e=>{const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
-    if(a==='add') return pick('image/*',l=>addFiles(l,'gallery')); if(a==='back') selG=null; else if(a==='go') selG=b.dataset.id;
-    else if(a==='del'){const o=fileById(b.dataset.id); o.del=Date.now(); selG=null; fPut(o).catch(()=>{}); toast('휴지통으로 옮겼습니다')} refresh()},
+  gallery:e=>{const al=e.target.closest('[data-alb]'); if(al){selAlb=al.dataset.alb; selG=null; return refresh()} const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
+    if(a==='add') return pick('image/*',l=>addFiles(l,'gallery')); if(a==='share') return shareFile(fileById(b.dataset.id)); if(a==='back') selG=null; else if(a==='go') selG=b.dataset.id;
+    else if(a==='newalb'){const name=(prompt('새 폴더 이름')||'').trim().slice(0,20); if(!name) return; const o={id:uid(),name}; S.galb=S.galb||[]; S.galb.push(o); selAlb=o.id; save()}
+    else if(a==='del'){picTrash(fileById(b.dataset.id)); return} refresh()},
   shift:e=>{const sv=e.target.closest('[data-v]'); if(sv){S.shift.view=sv.dataset.v; save(); return refresh()} const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a; shM=a==='tm'?new Date():new Date(shM.getFullYear(),shM.getMonth()+(a==='pm'?-1:1),1); refresh()},
   notes:e=>{const f=e.target.closest('[data-f]'), n=e.target.closest('[data-n]'), a=(e.target.closest('[data-a]')||{dataset:{}}).dataset.a;
     if(f){selF=f.dataset.f;selN=null} else if(n){selN=n.dataset.n}
@@ -1170,15 +1203,18 @@ const syncable=o=>!!o.blob&&o.size<=95*1048576;
 function syLocal(){const m={};
   for(const f of S.folders) m['d:'+f.id]={kind:'nfolder',data:{name:String(f.name||'')}};
   for(const n of S.notes) m['n:'+n.id]={kind:'note',data:{f:String(n.f||'f0'),t:String(n.t||''),b:String(n.b||''),at:+n.at||0}};
-  if(filesReady) for(const o of FILES) if(o.need||syncable(o)) m['f:'+o.id]={kind:'file',data:{name:String(o.name||''),type:String(o.type||''),size:+o.size||0,at:+o.at||0,f:String(o.f||'dl'),del:+o.del||0}};
+  const an={}; for(const a of S.galb||[]){an[a.id]=String(a.name||''); m['a:'+a.id]={kind:'galbum',data:{name:an[a.id]}}}
+  if(filesReady) for(const o of FILES) if(o.need||syncable(o)) m['f:'+o.id]={kind:'file',data:{name:String(o.name||''),type:String(o.type||''),size:+o.size||0,at:+o.at||0,f:String(o.f||'dl'),del:+o.del||0,g:String(o.g||''),gn:String(an[o.g]||'')}};
   for(const k in m) m[k].hash=syHash(m[k].kind,m[k].data); return m}
 function syApply(r){const id=r.id.slice(2), d=r.data||{};
   if(r.kind==='nfolder'){const f=S.folders.find(x=>x.id===id); if(f) f.name=d.name; else S.folders.push({id,name:d.name||'묶음'})}
   else if(r.kind==='note'){const n=S.notes.find(x=>x.id===id), v={id,f:d.f||'f0',t:d.t||'',b:d.b||'',at:+d.at||Date.now()}; if(n) Object.assign(n,v); else S.notes.unshift(v)}
-  else if(r.kind==='file'){let o=FILES.find(x=>x.id===id); if(!o){o={id,blob:null,need:true}; FILES.push(o)} Object.assign(o,{name:d.name||'파일',type:d.type||'',size:+d.size||0,at:+d.at||Date.now(),f:d.f||'dl'}); if(d.del) o.del=+d.del; else delete o.del; tx('readwrite',st=>st.put(o)).catch(()=>{})}}
+  else if(r.kind==='galbum'){S.galb=S.galb||[]; const a=S.galb.find(x=>x.id===id); if(a) a.name=d.name||a.name; else S.galb.push({id,name:d.name||'폴더'})}
+  else if(r.kind==='file'){let o=FILES.find(x=>x.id===id); if(!o){o={id,blob:null,need:true}; FILES.push(o)} if(d.g) o.g=d.g; else delete o.g; Object.assign(o,{name:d.name||'파일',type:d.type||'',size:+d.size||0,at:+d.at||Date.now(),f:d.f||'dl'}); if(d.del) o.del=+d.del; else delete o.del; tx('readwrite',st=>st.put(o)).catch(()=>{})}}
 function syRemove(id){const k=id.slice(2);
   if(id[0]==='n') S.notes=S.notes.filter(x=>x.id!==k);
   else if(id[0]==='d'){if(k!=='f0'){S.notes.forEach(n=>{if(n.f===k) n.f='f0'}); S.folders=S.folders.filter(x=>x.id!==k); if(selF===k) selF='f0'}}
+  else if(id[0]==='a'){S.galb=(S.galb||[]).filter(x=>x.id!==k); if(selAlb===k) selAlb=''}
   else if(id[0]==='f'){const o=FILES.find(x=>x.id===k); if(o){FILES=FILES.filter(x=>x!==o); tx('readwrite',st=>st.delete(k)).catch(()=>{}); if(URLS[k]){URL.revokeObjectURL(URLS[k]);delete URLS[k]} if(selG===k) selG=null}}}
 function syncBanner(k,b){if(k!=='gallery'&&k!=='files'&&k!=='notes') return; const old=b.querySelector('.syn'); if(old) old.remove(); if(S.ui.sync===false||(GM.ok&&GM.auth)) return;
   const d=document.createElement('div'); d.className='syn'; d.innerHTML=(GM.ok?'접속코드를 넣어야 PC 의 공마일DB 와 맞춰집니다. 지금은 이 기기에만 저장됩니다.':'PC 서버에 닿지 않습니다. 지금 넣는 것은 이 기기에만 저장되고, 연결되면 올라갑니다.')+'<button type="button" data-go="pcdb">공마일DB 열기</button>';
@@ -1206,7 +1242,7 @@ async function sync(manual){if(S.ui.sync===false||SYN.busy||locked()) return; if
     for(const id in loc){if(SY.h[id]===loc[id].hash) continue;
       if(id[0]==='f'){const o=FILES.find(x=>x.id===id.slice(2)); if(o&&o.blob&&!SY.b[o.id]){const r=await gmFetch('/api/gm/blob?id='+encodeURIComponent(id),{method:'POST',body:o.blob,headers:{'Content-Type':'application/octet-stream'},ms:9e5}); if(r.status===401){GM.auth=false; throw new Error('AUTH')} if(!r.ok){let m='HTTP_'+r.status; try{m=(await r.json()).error||m}catch(e){} throw new Error(m)} SY.b[o.id]=1; sySave()}}
       items.push({id,kind:loc[id].kind,data:loc[id].data})}
-    for(const id in SY.h) if(!loc[id]&&!(id[0]==='f'&&!filesReady)) items.push({id,kind:id[0]==='n'?'note':id[0]==='d'?'nfolder':'file',deleted:true});
+    for(const id in SY.h) if(!loc[id]&&!(id[0]==='f'&&!filesReady)) items.push({id,kind:id[0]==='n'?'note':id[0]==='d'?'nfolder':id[0]==='a'?'galbum':'file',deleted:true});
     SYN.skip=filesReady?FILES.filter(o=>o.blob&&!syncable(o)).length:0;
     for(let i=0;i<items.length;i+=100){const part=items.slice(i,i+100); await gmJson('/api/gm/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:part}),ms:6e4});
       for(const it of part){if(it.deleted){delete SY.h[it.id]; delete SY.b[it.id.slice(2)]} else SY.h[it.id]=loc[it.id].hash}}

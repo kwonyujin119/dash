@@ -16,7 +16,7 @@ r"""
 import datetime, hashlib, json, os, re, secrets, shutil, sqlite3, sys, threading, time, urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-VERSION = '1.4'
+VERSION = '1.5'
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, 'data')
 CONF_PATH = os.path.join(DATA, 'config.json')
@@ -250,6 +250,8 @@ def place_file(item_id, d):
         return
     sub = TRASH if d.get('del') else SUB.get(str(d.get('f') or 'dl'), SUB['dl'])
     folder = os.path.join(DBDIR, sub)
+    if not d.get('del') and str(d.get('f') or '') == 'gallery' and d.get('gn'):
+        folder = os.path.join(folder, safe_name(d.get('gn'), '폴더'))   # 1.5: 갤러리 폴더(앨범)는 갤러리 안의 하위 폴더로
     move_to(item_id, free_path(folder, safe_name(d.get('name'), '파일'), keep=cur))
 
 
