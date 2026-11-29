@@ -522,6 +522,14 @@ public static class ZmFg {
 }
 "@
 $state.fg = $false
+$state.apps = @{}
+# browsers that can hold installed web apps: where their data is and which program starts an app
+$Browsers = @()
+foreach ($b in @(
+  @{ data = "$env:LOCALAPPDATA\Google\Chrome\User Data"; exes = @("$env:ProgramFiles\Google\Chrome\Application\chrome_proxy.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome_proxy.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome_proxy.exe", "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") },
+  @{ data = "$env:LOCALAPPDATA\Microsoft\Edge\User Data"; exes = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge_proxy.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge_proxy.exe", "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") },
+  @{ data = "$env:LOCALAPPDATA\Naver\Naver Whale\User Data"; exes = @("$env:ProgramFiles\Naver\Naver Whale\Application\whale_proxy.exe", "${env:ProgramFiles(x86)}\Naver\Naver Whale\Application\whale_proxy.exe", "$env:LOCALAPPDATA\Naver\Naver Whale\Application\whale_proxy.exe", "$env:ProgramFiles\Naver\Naver Whale\Application\whale.exe", "${env:ProgramFiles(x86)}\Naver\Naver Whale\Application\whale.exe", "$env:LOCALAPPDATA\Naver\Naver Whale\Application\whale.exe") }
+)) { $exe = $b.exes | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1; if ($exe) { $Browsers += @{ data = $b.data; exe = $exe } } }
 try { Use-Cs 'zmfg' $fgSrc; $state.fg = $true } catch {}
 
 $worker = {
@@ -627,7 +635,7 @@ while ($listener.IsListening) {
     elseif ($req.Headers['Origin'] -ne $Allowed) { $res.StatusCode = 403 }   # only the 0mile site may ask
     else {
       $path = $req.Url.AbsolutePath
-      if ($path -eq '/ping') { Send-Json $res @{ ok = $true; v = 5; cur = [bool](Get-Process -Name '0mile-cursor' -ErrorAction SilentlyContinue); tb = -not (Test-Path (Join-Path $PSScriptRoot 'taskbar.off')) } }
+      if ($path -eq '/ping') { Send-Json $res @{ ok = $true; v = 6; cur = [bool](Get-Process -Name '0mile-cursor' -ErrorAction SilentlyContinue); tb = -not (Test-Path (Join-Path $PSScriptRoot 'taskbar.off')) } }
       elseif ($path -eq '/wins') {
         # programs that have a window (one per program), for the 0mile taskbar
         $skip = 'TextInputHost', 'ShellExperienceHost', 'SearchHost', 'StartMenuExperienceHost', 'LockApp', '0mile-cursor', 'explorer_dummy'
@@ -654,7 +662,26 @@ while ($listener.IsListening) {
       elseif ($path -eq '/app') {
         # open a web address as an app window (no tabs, no address bar). https only, plain characters only.
         $u = Get-Param $req 'u'
-        if ($u.Length -le 300 -and $u -cmatch '^https://[A-Za-z0-9.\-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~/%\-]*)?(\?[A-Za-z0-9._~/%&=+\-]*)?(#[A-Za-z0-9._~/%&=+\-]*)?$') { Start-Process -FilePath '__BROWSER__' -ArgumentList ('--app=' + $u); Send-Json $res @{ ok = $true } }
+        if ($u.Length -le 300 -and $u -cmatch '^https://[A-Za-z0-9.\-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~/%\-]*)?(\?[A-Za-z0-9._~/%&=+\-]*)?(#[A-Za-z0-9._~/%&=+\-]*)?$') {
+          # 1) is this site installed as an app (PWA) in Chrome, Edge or Whale on this PC? then start that installed app itself.
+          #    The page sends the app ids it worked out from the site's address; an installed app has a folder named after its id.
+          $hit = $state.apps[$u]
+          if (-not $hit) {
+            $ids = @((Get-Param $req 'ids') -split ',' | Where-Object { $_ -cmatch '^[a-p]{32}$' } | Select-Object -First 12)
+            :find foreach ($b in $Browsers) {
+              if (-not (Test-Path $b.data)) { continue }
+              foreach ($pf in @(Get-ChildItem $b.data -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq 'Default' -or $_.Name -like 'Profile *' })) {
+                foreach ($id in $ids) {
+                  if ((Test-Path (Join-Path $pf.FullName "Web Applications\_crx_$id")) -or (Test-Path (Join-Path $pf.FullName "Web Applications\Manifest Resources\$id"))) { $hit = @{ exe = $b.exe; profile = $pf.Name; id = $id }; break find }
+                }
+              }
+            }
+            if ($hit) { $state.apps[$u] = $hit }
+          }
+          if ($hit) { Start-Process -FilePath $hit.exe -ArgumentList ('--profile-directory="' + $hit.profile + '"'), ('--app-id=' + $hit.id) }
+          else { Start-Process -FilePath '__BROWSER__' -ArgumentList ('--app=' + $u) }   # 2) not installed: an app-style window of the browser
+          Send-Json $res @{ ok = $true; app = [bool]$hit }
+        }
         else { $res.StatusCode = 400 }
       }
       elseif ($path -eq '/search') {
@@ -739,7 +766,7 @@ if ($name -eq 'split') { Invoke-GmSplit } else { Invoke-GmUnsplit }
   if ($curOk) { Write-Host '  [완료] 커서 포인트가 클로드를 포함한 모든 프로그램 위에서 보입니다. (끄기: 0mile 설명서의 「커서 포인트 끄기」)' -ForegroundColor Green } else { Write-Host '  [참고] 모든 프로그램 위 커서 포인트는 이 PC 에서 만들지 못했습니다. 0mile 화면 안에서만 보입니다.' -ForegroundColor Yellow }
   Write-Host '  [완료] 0mile(또는 클로드)을 쓰는 동안 윈도우 작업 표시줄이 뜨지 않습니다. 다른 프로그램으로 가면 다시 나옵니다. (끄기: 0mile 의 「배치」 창)' -ForegroundColor Green
   Write-Host '  [완료] 0mile 아래쪽 시작줄에 지금 열려 있는 윈도우 프로그램이 나오고, 누르면 그 창으로 넘어갑니다.' -ForegroundColor Green
-  Write-Host '  [완료] kwonyujin 폴더의 바로가기는 브라우저 탭이 아니라 앱 창으로 열립니다.' -ForegroundColor Green
+  Write-Host '  [완료] kwonyujin 폴더의 바로가기는 PC 에 설치된 앱(크롬 · 엣지 · 웨일에 설치한 것)이 있으면 그 앱으로, 없으면 앱 창으로 열립니다.' -ForegroundColor Green
   if (Test-Helper 'search.ps1') { Write-Host '  [완료] 파일 찾기 도우미: 모든 드라이브를 동시에 찾고, 파일 이름을 기억해 두 번째부터는 바로 찾습니다.' -ForegroundColor Green }
   Write-Host '  참고: 전체 화면을 켜면 작업 표시줄이 자동 숨김으로 바뀌고, 끄면 원래대로 돌아옵니다.'
   Write-Host '  지우려면: 시작프로그램 폴더(Win+R -> shell:startup)의 [0mile hotkey] 를 지우고,'

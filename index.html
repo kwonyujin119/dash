@@ -246,6 +246,9 @@ body.fx:not(.dark) #tbar{background:rgba(255,255,255,.78);backdrop-filter:blur(1
 #tb-wins button svg{font-size:17px;flex:none} #tb-wins button.on{background:rgba(127,127,127,.24);box-shadow:inset 0 -2px 0 var(--ac)} #tb-wins i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:14px;opacity:.6;flex:none} #tb-wins i:hover{opacity:1;background:rgba(127,127,127,.35)}
 #tb-os em{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:rgba(127,127,127,.3);font-size:12px;font-weight:800;flex:none}
 #tb-tray{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;padding:0 6px;cursor:pointer;flex:none} #tb-tray b{font-size:15px;font-variant-numeric:tabular-nums} #tb-tray small{font-size:11.5px;color:var(--side-mu)}
+.tile.go{animation:tgo .5s ease-out} @keyframes tgo{0%{transform:scale(.92);filter:brightness(1.25)}100%{transform:none;filter:none}}
+.rows li.cutting{opacity:.45} .rows li[data-fid]{cursor:context-menu}
+#capm{display:flex;align-items:center;justify-content:space-between;cursor:pointer;border-radius:8px;user-select:none} #capm:hover{color:var(--side-ink)} #capm i{display:grid;place-items:center;font-size:15px;transition:transform .18s;transform:rotate(90deg)} body.nf #capm i{transform:none} body.nf #nav [data-app]{display:none} body.col #capm{display:none}
 .lyh{margin:22px 0 2px;font-size:17px} .lyh:first-child{margin-top:0} .lyh small{font-size:13.5px;font-weight:500;color:var(--mu);margin-left:8px} .lyr{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:10px} .lyr span{font-size:15.5px;font-weight:600;color:var(--ink2)} .lyr .seg button{font-size:14px;height:36px}
 .lym{list-style:none;margin:8px 0 12px;padding:0} .lym li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;font-size:16px} .lym li:nth-child(odd){background:var(--pn)} .lym li>svg{font-size:19px;color:var(--mu)} .lym li span{flex:1;font-weight:600} .lym .btn{width:38px;padding:0;justify-content:center}
 body.phone .lyr{grid-template-columns:1fr} body.phone .lyr .seg{flex-wrap:wrap} body.phone .lyr .seg button{flex:1 1 45%}
@@ -596,7 +599,7 @@ body.narrow #wnb span{display:none}
   <aside class="side" aria-label="메뉴">
     <div class="clock" id="clock" role="timer" aria-label="지금 시각"><div><b id="ck-hm">--:--</b><small id="ck-s">--</small></div><span id="ck-d"></span></div>
     <form class="sf" id="sf" role="search"><span id="sfi"></span><input id="sq" placeholder="내 컴퓨터 파일 찾기" maxlength="60" autocomplete="off" aria-label="내 컴퓨터 파일 찾기"><button title="파일 찾기" aria-label="파일 찾기"></button></form>
-    <div class="cap">메뉴</div>
+    <div class="cap" id="capm" role="button" tabindex="0" aria-expanded="true" title="눌러서 메뉴 접기/펴기 · 끌면 메뉴를 좌우로 옮깁니다">메뉴</div>
     <nav class="nav" id="nav"></nav>
     <div class="mini"><div class="mini-h"><button id="mp" aria-label="이전 달"></button><span id="mt"></span><button id="mn" aria-label="다음 달"></button></div><div class="mini-g" id="mg"></div></div>
     <div class="today mq" id="mq" aria-label="오늘 할 일"><div class="mq-t" id="tl"></div></div>
@@ -812,6 +815,9 @@ const MENU0=['sail','pcdb','manual','notes','calc','shift','trash'], MENUX=['lay
 const menuKeys=()=>(Array.isArray(S.ui.menu)?S.ui.menu:MENU0).filter(k=>APPS[k]);
 function navDraw(){$('#nav').innerHTML=`<button class="on" title="SAIL:41 (업무표)">${ic('cal')}<span>SAIL:41</span></button>`+menuKeys().map(k=>`<button data-app="${k}" title="${APPS[k][0]}">${ic(APPS[k][1])}<span>${APPS[k][0]}</span></button>`).join(''); if(typeof gmPaint==='function') try{gmPaint()}catch(e){}}
 navDraw();
+/* 「메뉴」 글자를 누르면 메뉴 항목을 접는다(SAIL:41 은 남긴다) */
+function capDraw(){const f=!!S.ui.nf; document.body.classList.toggle('nf',f); const c=$('#capm'); c.setAttribute('aria-expanded',String(!f)); c.innerHTML=`<span>메뉴${f?` · ${menuKeys().length}개 접힘`:''}</span><i>${ic('r')}</i>`}
+$('#capm').onclick=()=>{S.ui.nf=!S.ui.nf; save(); capDraw()}; $('#capm').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault(); $('#capm').click()}}; capDraw();
 $('#nav').onclick=e=>{const b=e.target.closest('[data-app]'); if(b) openApp(b.dataset.app)};
 $('#mp').innerHTML=ic('l'); $('#mn').innerHTML=ic('r');
 $('#mp').onclick=()=>{mm=new Date(mm.getFullYear(),mm.getMonth()-1,1);side()}; $('#mn').onclick=()=>{mm=new Date(mm.getFullYear(),mm.getMonth()+1,1);side()};
@@ -933,6 +939,7 @@ function openApp(k){let w=$('#w-'+k);
       const mv=m=>{w.style.left=Math.min(SW-120,Math.max(120-w.offsetWidth,l+(m.clientX-x0)/K))+'px';w.style.top=Math.min(SH-80,Math.max(0,t+(m.clientY-y0)/K))+'px'};
       h.addEventListener('pointermove',mv);h.addEventListener('pointerup',()=>h.removeEventListener('pointermove',mv),{once:true})});
     const b=w.querySelector('.wb'); b.addEventListener('click',e=>ACT[k]&&ACT[k](e)); if(k==='notes') b.addEventListener('input',noteIn); if(k==='shift') b.addEventListener('change',shiftIn); if(k==='sail') b.addEventListener('submit',sailForm); if(k==='hub'){b.addEventListener('submit',hubForm); b.addEventListener('drop',e=>{e.preventDefault(); if(HUB.room&&e.dataTransfer.files.length) chatAttach([...e.dataTransfer.files])}); b.addEventListener('dragover',e=>e.preventDefault()); b.addEventListener('paste',e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])]; if(HUB.room&&fs.length){e.preventDefault(); chatAttach(fs)}})} if(k==='pcdb') b.addEventListener('submit',gmForm);
+    if(k==='files') b.addEventListener('contextmenu',filesCtx);
     if(k==='gallery'){b.addEventListener('contextmenu',galleryCtx); b.addEventListener('pointerdown',galDrag); b.addEventListener('dragstart',e=>{if(e.target.closest('.gg')) e.preventDefault()})}
     if(k==='files'||k==='gallery') b.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length) addFiles([...e.dataTransfer.files],k==='gallery'?'gallery':selFF)});
   }
@@ -955,6 +962,29 @@ function iconFor(k){const u=S.links[k]; if(!u) return ''; if(KICON[k]) return KI
   if(!icoBusy[k]){icoBusy[k]=1; findIcon(u).catch(()=>'').then(i=>{delete icoBusy[k]; S.ico=S.ico||{}; S.ico[k]={u,i:okIco(i)?i:''}; save(); refresh()})} return ''}
 const KL=[['dpv','DPV'],['testall','testall'],['photo','유진아름사진저장소'],['p47','47플랫폼'],['p41','41플랫폼']];
 const FF=[['dl','다운로드','정리 전'],['work','작업중',''],['done','정리','']];
+/* 폴더 창: 기본 세 폴더 + 직접 만든 폴더(S.ffs). 오른쪽 단추로 이름 바꾸기 · 새 폴더 · 복사 · 잘라내기 · 붙여넣기 · 삭제 */
+const FCLIP={mode:'',ids:[]}, ffAll=()=>FF.concat((S.ffs||[]).map(f=>[f.id,f.name,''])), ffName=id=>(ffAll().find(f=>f[0]===id)||[])[1]||'';
+function ffNew(then){const name=(prompt('새 폴더 이름')||'').trim().slice(0,30); if(!name) return; if(ffAll().some(f=>f[1]===name)) return toast('같은 이름의 폴더가 있습니다'); const f={id:'u'+uid(),name}; S.ffs=S.ffs||[]; S.ffs.push(f); save(); if(then) then(f.id); else selFF=f.id; refresh(); syncSoon()}
+function ffRename(id){const f=(S.ffs||[]).find(x=>x.id===id); if(!f) return toast('기본 폴더(다운로드 · 작업중 · 정리)는 이름을 바꿀 수 없습니다'); const name=(prompt('폴더 이름',f.name)||'').trim().slice(0,30); if(!name||name===f.name) return; if(ffAll().some(x=>x[1]===name)) return toast('같은 이름의 폴더가 있습니다'); f.name=name; FILES.filter(o=>o.f===id).forEach(o=>fPut(o).catch(()=>{})); save(); refresh(); syncSoon()}
+function ffDrop(id){const f=(S.ffs||[]).find(x=>x.id===id); if(!f) return toast('기본 폴더는 지울 수 없습니다'); const inside=FILES.filter(o=>o.f===id&&!o.del); if(!confirm(inside.length?`「${f.name}」 폴더를 지웁니다. 안의 파일 ${inside.length}개는 「다운로드」로 옮겨집니다.`:`「${f.name}」 폴더를 지울까요?`)) return;
+  FILES.filter(o=>o.f===id).forEach(o=>{o.f='dl'; o.at=Date.now(); fPut(o).catch(()=>{})}); S.ffs=S.ffs.filter(x=>x!==f); if(selFF===id) selFF='dl'; save(); refresh(); syncSoon()}
+function fOpen(o){const u=URL.createObjectURL(o.blob), x=document.createElement('a'); x.href=u; x.target='_blank'; x.rel='noopener'; if(!/^(image\/|text\/plain|application\/pdf)/.test(o.type)) x.download=o.name; x.click(); setTimeout(()=>URL.revokeObjectURL(u),6e4)}
+function fTrash(o){o.del=Date.now(); fPut(o).catch(()=>toast('저장하지 못했습니다')); refresh(); toast('휴지통으로 옮겼습니다',()=>{delete o.del; fPut(o).catch(()=>{}); refresh()})}
+function fRename(o){const cur=String(o.name||''), dot=cur.lastIndexOf('.'), ext=dot>0?cur.slice(dot):'', v=prompt('파일 이름',cur); if(v===null) return; let name=v.trim().replace(/[\\/:*?"<>|]/g,'_').slice(0,120); if(!name||name===cur) return; if(ext&&!name.includes('.')) name+=ext;   // 확장자를 지웠으면 다시 붙인다
+  o.name=name; o.at=Date.now(); fPut(o).catch(()=>toast('저장하지 못했습니다')); refresh(); toast('이름을 바꿨습니다')}
+function fMove(ids,to){const os=ids.map(fileById).filter(o=>o&&o.f!==to); if(!os.length) return; const was=os.map(o=>o.f); os.forEach(o=>{o.f=to; o.at=Date.now(); fPut(o).catch(()=>{})}); refresh(); toast(`${os.length}개를 「${ffName(to)}」로 옮겼습니다`,()=>{os.forEach((o,i)=>{o.f=was[i]; fPut(o).catch(()=>{})}); refresh()})}
+function fClip(mode,ids){FCLIP.mode=mode; FCLIP.ids=ids.slice(); refresh(); toast(mode==='cut'?'잘라냈습니다 · 옮길 폴더에서 붙여넣기':'복사했습니다 · 넣을 폴더에서 붙여넣기')}
+function fPaste(to){const os=FCLIP.ids.map(fileById).filter(Boolean); if(!os.length) return toast('붙여넣을 것이 없습니다');
+  if(FCLIP.mode==='cut'){FCLIP.ids=[]; FCLIP.mode=''; return fMove(os.map(o=>o.id),to)}
+  const names=new Set(live(to).map(x=>x.name)), made=[]; for(const o of os){let name=o.name; if(names.has(name)){const dot=name.lastIndexOf('.'), base=dot>0?name.slice(0,dot):name, ext=dot>0?name.slice(dot):''; let n=1; do{name=`${base} (복사${n>1?' '+n:''})${ext}`; n++}while(names.has(name))} names.add(name);
+    const c={id:uid(),name,type:o.type,size:o.size,at:Date.now(),f:to,blob:o.blob}; FILES.push(c); made.push(c); fPut(c).catch(()=>toast('저장하지 못했습니다'))}
+  refresh(); syncSoon(); toast(`${made.length}개를 「${ffName(to)}」에 붙여넣었습니다`)}
+function filesCtx(e){const row=e.target.closest('[data-fid]'), fb=e.target.closest('[data-ff]'), zone=e.target.closest('[data-zone]'); if(!row&&!fb&&!zone) return; e.preventDefault(); const clip=FCLIP.ids.filter(id=>fileById(id)).length, it=[];
+  if(row){const o=fileById(row.dataset.fid); if(!o) return; it.push(['file','열기',()=>fOpen(o)],['note','이름 바꾸기',()=>fRename(o)],'-',['file','복사',()=>fClip('copy',[o.id])],['x','잘라내기',()=>fClip('cut',[o.id])]); if(clip) it.push(['back',`여기에 붙여넣기 (${clip})`,()=>fPaste(selFF)]);
+    it.push('-',...ffAll().filter(f=>f[0]!==o.f).slice(0,8).map(f=>['folder',`「${f[1]}」 폴더로`,()=>fMove([o.id],f[0])]),'-',['trash','삭제 (휴지통으로)',()=>fTrash(o),'dan'])}
+  else if(fb){const id=fb.dataset.ff, mine=(S.ffs||[]).some(x=>x.id===id); if(clip) it.push(['back',`이 폴더에 붙여넣기 (${clip})`,()=>{selFF=id; fPaste(id)}]); if(mine) it.push(['note','이름 바꾸기',()=>ffRename(id)]); it.push(['plus','새 폴더',()=>ffNew()]); if(mine) it.push('-',['trash','폴더 지우기 (파일은 다운로드로)',()=>ffDrop(id),'dan'])}
+  else{if(clip&&zone.dataset.zone==='r') it.push(['back',`붙여넣기 (${clip})`,()=>fPaste(selFF)]); it.push(['plus','새 폴더',()=>ffNew()]); if(zone.dataset.zone==='r') it.push(['file','파일 넣기',()=>pick('',l=>addFiles(l,selFF))])}
+  ctxMenu(e,it)}
 const live=f=>FILES.filter(x=>x.f===f&&!x.del&&x.blob).sort((a,b)=>b.at-a.at);
 /* 교대근무: 당비비 3교대(하루 당번, 이틀 비번). 팀은 하루씩 돌아가며 당번을 선다. 일근은 평일 근무 */
 const SHC={당:['#2457D6','#E9EFFC'],주:['#B26B00','#FDF3DC'],비:['#64708A','#EDEFF3'],휴:['#0F9D6B','#E4F5EE'],'1팀':['#2457D6','#E9EFFC'],'2팀':['#0F9D6B','#E4F5EE'],'3팀':['#E4521B','#FCEDE6']};
@@ -1028,13 +1058,15 @@ const RENDER={
     <h3>내 자료 모두 지우기</h3><p>이 브라우저에 저장된 업무 · 메모 · 파일 · 그림 · 연동 정보 · 연결한 폴더 목록을 한 번에 지웁니다. 컴퓨터의 실제 파일과 공마일DB 에 저장된 것은 지워지지 않아, 다시 연결하면 돌아옵니다. 되돌릴 수 없습니다.</p><p><button class="btn sm dan" data-a="wipe">${ic('trash')}내 자료 모두 지우기</button></p>
     <h3>연결되지 않는 것</h3><p>「폴더」의 다운로드는 윈도우 다운로드 폴더와 자동으로 이어지지 않습니다.</p>
     <h3>저장</h3><p>업무 · 메모 · 파일 · 그림은 이 컴퓨터의 이 브라우저 안에만 저장됩니다.</p>`,
-  kfolder:b=>b.innerHTML=`<div class="tiles">${KL.map(([k,n])=>`<div class="tw">${tile(`data-l="${k}"`,'link',S.links[k]?'#2457D6':'#A3ACBD',n,S.links[k]?S.links[k].replace(/^https?:\/\//,''):'주소 없음',iconFor(k))}<button class="btn sm" data-ed="${k}">${S.links[k]?'주소 바꾸기':'주소 넣기'}</button></div>`).join('')}</div>`,
+  kfolder:b=>{b.innerHTML=`<div class="fd-tb" style="margin:-6px 0 6px"><span style="color:var(--mu);font-size:14.5px">${KED?'주소를 바꾸거나 넣습니다':''}</span><span class="sp"></span><button class="btn sm ${KED?'pri':''}" data-a="ked">${KED?'편집 끝':'편집'}</button></div>
+    <div class="tiles">${KL.map(([k,n])=>`<div class="tw">${tile(`data-l="${k}"`,'link',S.links[k]?'#2457D6':'#A3ACBD',n,KED?(S.links[k]?S.links[k].replace(/^https?:\/\//,''):'주소 없음'):(S.links[k]?'':'주소 없음'),iconFor(k))}${KED?`<button class="btn sm" data-ed="${k}">${S.links[k]?'주소 바꾸기':'주소 넣기'}</button>`:''}</div>`).join('')}</div>`;
+    for(const [k] of KL) if(S.links[k]) appIds(S.links[k])},   // 누르기 전에 미리 계산해 둔다(누를 때 바로 뜨게)
   tools:b=>b.innerHTML=`<div class="tiles">${['calc','notes','shift'].map(k=>tile(`data-app="${k}"`,APPS[k][1],APPS[k][2],APPS[k][0])).join('')}</div>`,
-  files:b=>{const list=live(selFF), cur=FF.find(f=>f[0]===selFF);
-    b.innerHTML=`<div class="fd"><div class="fd-l">${FF.map(f=>`<button class="f ${f[0]===selFF?'on':''}" data-ff="${f[0]}">${ic('folder')}<span>${f[1]}${f[2]?` <small style="color:var(--mu);font-weight:500">${f[2]}</small>`:''}</span><small style="color:var(--mu)">${live(f[0]).length}</small></button>`).join('')}</div>
-      <div class="fd-r"><div class="fd-tb"><b style="font-size:18px">${cur[1]}</b><span class="sp"></span><button class="btn sm pri" data-a="add">${ic('plus')}파일 넣기</button></div>
-      ${list.length?`<ul class="rows">${list.map(x=>`<li>${ic(x.type.startsWith('image/')?'image':'file')}<span class="t" title="${esc(x.name)}">${esc(x.name)}</span><small>${sz(x.size)} · ${ago(x.at)}</small><button class="btn sm" data-a="open" data-id="${x.id}">열기</button>${FF.filter(f=>f[0]!==selFF).map(f=>`<button class="btn sm" data-a="mv" data-to="${f[0]}" data-id="${x.id}">→ ${f[1]}</button>`).join('')}<button class="btn sm dan" data-a="del" data-id="${x.id}" aria-label="휴지통으로">${ic('trash')}</button></li>`).join('')}</ul>`
-      :`<div class="none">${selFF==='dl'?'정리할 파일을 이 창에 끌어다 놓거나 「파일 넣기」를 누르세요.<br><small>윈도우 다운로드 폴더와 자동으로 이어지지는 않습니다.</small>':'비어 있습니다. 다운로드에서 「→ '+cur[1]+'」으로 옮기세요.'}</div>`}</div></div>`},
+  files:b=>{const fa=ffAll(); if(!fa.some(f=>f[0]===selFF)) selFF='dl'; const list=live(selFF), cur=fa.find(f=>f[0]===selFF), clip=FCLIP.ids.filter(id=>fileById(id)).length;
+    b.innerHTML=`<div class="fd"><div class="fd-l" data-zone="l">${fa.map(f=>`<button class="f ${f[0]===selFF?'on':''}" data-ff="${esc(f[0])}" title="오른쪽 단추: 이름 바꾸기 · 새 폴더 · 붙여넣기">${ic('folder')}<span>${esc(f[1])}${f[2]?` <small style="color:var(--mu);font-weight:500">${f[2]}</small>`:''}</span><small style="color:var(--mu)">${live(f[0]).length}</small></button>`).join('')}<button class="f" data-a="newf" style="color:var(--mu)">${ic('plus')}<span>새 폴더</span></button></div>
+      <div class="fd-r" data-zone="r"><div class="fd-tb"><b style="font-size:18px">${esc(cur[1])}</b><span style="color:var(--mu);font-size:14px">오른쪽 단추(폰은 길게 누르기)로 이름 바꾸기 · 복사 · 잘라내기 · 붙여넣기</span><span class="sp"></span>${clip?`<button class="btn sm" data-a="paste">붙여넣기 ${clip}</button>`:''}<button class="btn sm pri" data-a="add">${ic('plus')}파일 넣기</button></div>
+      ${list.length?`<ul class="rows">${list.map(x=>`<li data-fid="${x.id}" class="${FCLIP.mode==='cut'&&FCLIP.ids.includes(x.id)?'cutting':''}">${ic(x.type.startsWith('image/')?'image':'file')}<span class="t" title="${esc(x.name)}">${esc(x.name)}</span><small>${sz(x.size)} · ${ago(x.at)}</small><button class="btn sm" data-a="open" data-id="${x.id}">열기</button><button class="btn sm" data-a="mvto" data-id="${x.id}">옮기기</button><button class="btn sm dan" data-a="del" data-id="${x.id}" aria-label="휴지통으로">${ic('trash')}</button></li>`).join('')}</ul>`
+      :`<div class="none">${selFF==='dl'?'정리할 파일을 이 창에 끌어다 놓거나 「파일 넣기」를 누르세요.<br><small>윈도우 다운로드 폴더와 자동으로 이어지지는 않습니다.</small>':'비어 있습니다. 다른 폴더의 파일을 잘라내 여기에 붙여넣거나 「파일 넣기」를 누르세요.'}</div>`}</div></div>`},
   gallery:b=>{S.galb=S.galb||[]; if(selAlb&&!S.galb.some(a=>a.id===selAlb)) selAlb=''; const all=live('gallery'), list=selAlb?all.filter(x=>x.g===selAlb):all, i=list.findIndex(x=>x.id===selG), g=list[i]; for(const id of [...selP]) if(!list.some(x=>x.id===id)) selP.delete(id); const ns=selP.size;
     b.innerHTML=g?`<div class="gv"><div class="fd-tb"><button class="btn sm" data-a="back">${ic('l')}목록</button><b class="t" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.name)}</b><small style="color:var(--mu)">${i+1} / ${list.length}</small><button class="btn sm" data-a="go" data-id="${list[(i-1+list.length)%list.length].id}" aria-label="이전">${ic('l')}</button><button class="btn sm" data-a="go" data-id="${list[(i+1)%list.length].id}" aria-label="다음">${ic('r')}</button><button class="btn sm" data-a="share" data-id="${g.id}">${ic('share')}공유</button><button class="btn sm dan" data-a="del" data-id="${g.id}">${ic('trash')}휴지통으로</button></div><div class="im" data-pic="${g.id}"><img src="${urlOf(g)}" alt="${esc(g.name)}"></div></div>`
     :`<div class="albs"><button class="alb ${selAlb?'':'on'}" data-alb="">전체 <small>${all.length}</small></button>${S.galb.map(a=>`<button class="alb ${selAlb===a.id?'on':''}" data-alb="${a.id}" title="고치려면 오른쪽 단추(폰은 길게 누르기)">${ic('folder')}${esc(a.name)} <small>${all.filter(x=>x.g===a.id).length}</small></button>`).join('')}<button class="alb add" data-a="newalb">${ic('plus')}폴더 만들기</button>${ns?`<button class="alb bin" data-bin="1" data-a="delsel" title="고른 그림을 여기에 끌어다 놓아도 지워집니다">${ic('trash')}삭제 <small>${ns}</small></button>`:''}</div>
@@ -1065,7 +1097,16 @@ const RENDER={
 };
 function noteIn(){const n=S.notes.find(x=>x.id===selN); if(!n) return; n.t=$('#n-t').value; n.b=$('#n-b').value; n.at=Date.now(); save()}
 /* 바로가기를 브라우저 탭이 아닌 앱 창으로: 윈도우 연결 도우미(2 이상)가 크롬·엣지를 --app 으로 띄운다. 도우미가 없거나 폰이면 예전처럼 새 탭 */
-async function appOpen(u){if(isWin&&/^https:\/\//.test(u)){const pg=await hp('/ping',1200); if(pg&&pg.v>=2){const r=await hp('/app?u='+encodeURIComponent(u),2500); if(r&&r.ok) return}
+let KED=false; const APPID={};
+/* 설치된 웹앱의 번호(app id): 크롬 계열은 앱의 대표 주소(매니페스트의 id 또는 start_url)를 SHA-256 한 앞 16바이트를 a~p 글자로 적는다.
+   같은 사이트(github.io) 앱은 매니페스트를 읽어 정확한 주소를 쓰고, 그 밖에는 흔한 꼴 몇 가지를 후보로 보낸다. 찾는 일은 윈도우 연결 도우미가 한다 */
+const appIdOf=async s=>{const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))); let o=''; for(let i=0;i<16;i++) o+=String.fromCharCode(97+(h[i]>>4),97+(h[i]&15)); return o};
+function appIds(u){if(APPID[u]) return APPID[u]; return APPID[u]=(async()=>{const c=new Set(); try{const U=new URL(u), base=U.origin+U.pathname; c.add(base); c.add(base.replace(/\/?$/,'/')); c.add(base.replace(/index\.html$/,'')); c.add(U.origin+'/'); c.add(u);
+      if(U.origin===location.origin){const ab=new AbortController(), tm=setTimeout(()=>ab.abort(),3000), doc=new DOMParser().parseFromString(await (await fetch(base,{signal:ab.signal})).text(),'text/html'), ml=doc.querySelector('link[rel="manifest"]');
+        if(ml){const mu=new URL(ml.getAttribute('href'),base).href, j=await (await fetch(mu,{signal:ab.signal})).json(), st=new URL(j.start_url||'.',mu); st.hash=''; c.add(st.href); if(j.id){const x=new URL(j.id,st.origin); x.hash=''; c.add(x.href)}} clearTimeout(tm)}}catch(e){}
+    try{return await Promise.all([...c].slice(0,12).map(appIdOf))}catch(e){return []}})()}
+async function appOpen(u,name){if(isWin&&/^https:\/\//.test(u)){const known=WINPG&&WINPG.v>=2, pg=known?WINPG:await hp('/ping',1200);
+    if(pg&&pg.v>=2){if(name) toast(name+' 여는 중…'); let ids=[]; try{ids=await Promise.race([appIds(u),new Promise(r=>setTimeout(()=>r([]),600))])}catch(e){} const r=await hp('/app?u='+encodeURIComponent(u)+'&ids='+ids.join(','),4000); if(r&&r.ok) return; if(known) WINPG=null}
     else toast(pg?'앱 창으로 열려면 「윈도우 연결」 파일을 새로 받아 한 번 실행하세요':'윈도우 연결이 꺼져 있어 브라우저로 엽니다')} ext(u)}
 function setLink(k){const name=KL.find(x=>x[0]===k)[1], v=prompt(`${name} 주소 (https://…) · 비우면 지워집니다`,S.links[k]||'https://'); if(v===null) return; const u=v.trim();
   if(!u||u==='https://'){delete S.links[k]} else if(/^https?:\/\/[^\s"'<>]+$/.test(u)){S.links[k]=u} else return toast('https:// 로 시작하는 주소를 넣어 주세요'); save(); refresh()}
@@ -1128,13 +1169,12 @@ const ACT={
       else if(x.h&&x.h.kind==='file') x.h.getFile().then(f=>{const u=URL.createObjectURL(f), l=document.createElement('a'); l.href=u; l.target='_blank'; l.rel='noopener'; if(!/^(image\/|text\/plain|application\/pdf)/.test(f.type)) l.download=f.name; l.click(); setTimeout(()=>URL.revokeObjectURL(u),6e4)}).catch(()=>toast('파일을 열지 못했습니다'))}},
   sail:e=>{const li=e.target.closest('[data-id]'), b=e.target.closest('[data-a]'); if(li) return sailShow(+li.dataset.id.slice(5)); if(!b) return; const a=b.dataset.a;
     if(a==='sync') sailSync(true); else if(a==='open') ext(SAIL_URL); else if(a==='off'){localStorage.removeItem('gm0.sail.me');localStorage.removeItem('gm0.sail.view');localStorage.removeItem('gm0.sail.cache');SAIL.items=[];SAIL.at=0;SAIL.lock=false;sailSync()}},
-  kfolder:e=>{const ed=e.target.closest('[data-ed]'), l=e.target.closest('[data-l]'); if(ed) return setLink(ed.dataset.ed); if(l){const u=S.links[l.dataset.l]; u?appOpen(u):setLink(l.dataset.l)}},
+  kfolder:e=>{const ed=e.target.closest('[data-ed]'), l=e.target.closest('[data-l]'); if(e.target.closest('[data-a=ked]')){KED=!KED; return refresh()} if(ed) return setLink(ed.dataset.ed); if(l){const u=S.links[l.dataset.l]; if(!u||KED) return setLink(l.dataset.l); l.classList.add('go'); setTimeout(()=>l.classList.remove('go'),700); appOpen(u,KL.find(x=>x[0]===l.dataset.l)[1])}},
   tools:e=>{const b=e.target.closest('[data-app]'); if(b) openApp(b.dataset.app)},
   files:e=>{const ff=e.target.closest('[data-ff]'), b=e.target.closest('[data-a]'); if(ff){selFF=ff.dataset.ff;return refresh()} if(!b) return; const a=b.dataset.a, o=fileById(b.dataset.id);
-    if(a==='add') return pick('',l=>addFiles(l,selFF)); if(!o) return;
-    if(a==='open'){const u=URL.createObjectURL(o.blob), x=document.createElement('a'); x.href=u; x.target='_blank'; x.rel='noopener'; if(!/^(image\/|text\/plain|application\/pdf)/.test(o.type)) x.download=o.name; x.click(); setTimeout(()=>URL.revokeObjectURL(u),6e4); return}
-    if(a==='mv'){o.f=b.dataset.to; o.at=Date.now()} else if(a==='del'){o.del=Date.now(); toast('휴지통으로 옮겼습니다')}
-    fPut(o).catch(()=>toast('저장하지 못했습니다')); refresh()},
+    if(a==='add') return pick('',l=>addFiles(l,selFF)); if(a==='newf') return ffNew(); if(a==='paste') return fPaste(selFF); if(!o) return;
+    if(a==='open') return fOpen(o); if(a==='mvto') return ctxMenu(e,ffAll().filter(f=>f[0]!==o.f).map(f=>['folder',`「${f[1]}」 폴더로`,()=>fMove([o.id],f[0])]));
+    if(a==='del') return fTrash(o)},
   layout:e=>{const b=e.target.closest('button'); if(!b) return; let m=menuKeys().slice();
     if(b.dataset.k==='tb'){const on=b.dataset.v; return hp('/taskbar?on='+on,2500).then(r=>{if(!r) return toast('윈도우 연결이 꺼져 있습니다'); if(WINPG) WINPG.tb=on==='1'; refresh(); toast(on==='1'?'0mile 을 쓰는 동안 작업 표시줄이 뜨지 않습니다':'작업 표시줄을 그대로 둡니다')})}
     if(b.dataset.k){const k=b.dataset.k, v=b.dataset.v; if(k.startsWith('pos:')){S.ui.pos=Object.assign({},S.ui.pos,{[k.slice(4)]:v})} else if(k==='tbar'){S.ui.tbar=v!=='0'} else S.ui[k]=v}
@@ -1594,17 +1634,20 @@ function syLocal(){const m={};
   for(const f of S.folders) m['d:'+f.id]={kind:'nfolder',data:{name:String(f.name||'')}};
   for(const n of S.notes) m['n:'+n.id]={kind:'note',data:{f:String(n.f||'f0'),t:String(n.t||''),b:String(n.b||''),at:+n.at||0}};
   const an={}; for(const a of S.galb||[]){an[a.id]=String(a.name||''); m['a:'+a.id]={kind:'galbum',data:{name:an[a.id]}}}
-  if(filesReady) for(const o of FILES) if(o.need||syncable(o)) m['f:'+o.id]={kind:'file',data:{name:String(o.name||''),type:String(o.type||''),size:+o.size||0,at:+o.at||0,f:String(o.f||'dl'),del:+o.del||0,g:String(o.g||''),gn:String(an[o.g]||'')}};
+  const fn={}; for(const f of S.ffs||[]){fn[f.id]=String(f.name||''); m['p:'+f.id]={kind:'ffolder',data:{name:fn[f.id]}}}
+  if(filesReady) for(const o of FILES) if(o.need||syncable(o)) m['f:'+o.id]={kind:'file',data:{name:String(o.name||''),type:String(o.type||''),size:+o.size||0,at:+o.at||0,f:String(o.f||'dl'),del:+o.del||0,g:String(o.g||''),gn:String(an[o.g]||''),fn:String(fn[o.f]||'')}};
   for(const k in m) m[k].hash=syHash(m[k].kind,m[k].data); return m}
 function syApply(r){const id=r.id.slice(2), d=r.data||{};
   if(r.kind==='nfolder'){const f=S.folders.find(x=>x.id===id); if(f) f.name=d.name; else S.folders.push({id,name:d.name||'묶음'})}
   else if(r.kind==='note'){const n=S.notes.find(x=>x.id===id), v={id,f:d.f||'f0',t:d.t||'',b:d.b||'',at:+d.at||Date.now()}; if(n) Object.assign(n,v); else S.notes.unshift(v)}
+  else if(r.kind==='ffolder'){S.ffs=S.ffs||[]; const a=S.ffs.find(x=>x.id===id); if(a) a.name=d.name||a.name; else S.ffs.push({id,name:d.name||'폴더'})}
   else if(r.kind==='galbum'){S.galb=S.galb||[]; const a=S.galb.find(x=>x.id===id); if(a) a.name=d.name||a.name; else S.galb.push({id,name:d.name||'폴더'})}
   else if(r.kind==='file'){let o=FILES.find(x=>x.id===id); if(!o){o={id,blob:null,need:true}; FILES.push(o)} if(d.g) o.g=d.g; else delete o.g; Object.assign(o,{name:d.name||'파일',type:d.type||'',size:+d.size||0,at:+d.at||Date.now(),f:d.f||'dl'}); if(d.del) o.del=+d.del; else delete o.del; tx('readwrite',st=>st.put(o)).catch(()=>{})}}
 function syRemove(id){const k=id.slice(2);
   if(id[0]==='n') S.notes=S.notes.filter(x=>x.id!==k);
   else if(id[0]==='d'){if(k!=='f0'){S.notes.forEach(n=>{if(n.f===k) n.f='f0'}); S.folders=S.folders.filter(x=>x.id!==k); if(selF===k) selF='f0'}}
   else if(id[0]==='a'){S.galb=(S.galb||[]).filter(x=>x.id!==k); if(selAlb===k) selAlb=''}
+  else if(id[0]==='p'){S.ffs=(S.ffs||[]).filter(x=>x.id!==k); FILES.filter(o=>o.f===k).forEach(o=>{o.f='dl'; tx('readwrite',st=>st.put(o)).catch(()=>{})}); if(selFF===k) selFF='dl'}
   else if(id[0]==='f'){const o=FILES.find(x=>x.id===k); if(o){FILES=FILES.filter(x=>x!==o); tx('readwrite',st=>st.delete(k)).catch(()=>{}); if(URLS[k]){URL.revokeObjectURL(URLS[k]);delete URLS[k]} if(selG===k) selG=null}}}
 function syncBanner(k,b){if(k!=='gallery'&&k!=='files'&&k!=='notes') return; const old=b.querySelector('.syn'); if(old) old.remove(); if(S.ui.sync===false||(GM.ok&&GM.auth)) return;
   const d=document.createElement('div'); d.className='syn'; d.innerHTML=(GM.ok?'접속코드를 넣어야 PC 의 공마일DB 와 맞춰집니다. 지금은 이 기기에만 저장됩니다.':'PC 서버에 닿지 않습니다. 지금 넣는 것은 이 기기에만 저장되고, 연결되면 올라갑니다.')+'<button type="button" data-go="pcdb">공마일DB 열기</button>';
