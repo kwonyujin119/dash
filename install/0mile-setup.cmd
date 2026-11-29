@@ -137,7 +137,6 @@ public class ZmCursor : Form {
     $curOk = Test-Path $curExe
     if ($curOk -and -not (Test-Path (Join-Path $dir 'cursor.off'))) { Start-Process -FilePath $curExe }
   } catch { $curOk = $false }
-  Write-Launchers
 
   # ---- shared: find windows, put Claude on the left half and 0mile on the right half ----
   $gm = @'
