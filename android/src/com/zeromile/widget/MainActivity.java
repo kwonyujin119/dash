@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
     box.addView(h);
 
     TextView d = new TextView(this);
-    d.setText("홈 화면 위젯에 SAIL:41 오늘 일정을 보여 줍니다.\n\n1. 아래에 SAIL:41 조회 PIN 을 넣고 저장\n2. 홈 화면 빈 곳을 길게 누르기 → 위젯 → 0mile 위젯\n\nPIN 은 이 폰 안에만 저장됩니다.");
+    d.setText("홈 화면 위젯에 SAIL:41 오늘 일정을 보여 줍니다.\n\n1. 아래에 SAIL:41 조회 PIN 을 넣고 저장\n2. 「홈 화면에 위젯 추가」 누르기\n   (안 되면 홈 화면 빈 곳 길게 누르기 → 위젯 → 0mile 검색)\n\nPIN 은 이 폰 안에만 저장됩니다.");
     d.setTextSize(16);
     d.setPadding(0, p / 2, 0, p);
     box.addView(d);
@@ -56,6 +56,24 @@ public class MainActivity extends Activity {
     });
     box.addView(save);
     box.addView(st);
+
+    // 위젯 목록에서 찾지 않아도 되게: 홈 화면이 "위젯을 추가할까요?" 창을 바로 띄운다 (안드로이드 8 이상)
+    Button add = new Button(this);
+    add.setText("홈 화면에 위젯 추가");
+    add.setOnClickListener(new View.OnClickListener() {
+      @Override public void onClick(View v) {
+        try {
+          android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(MainActivity.this);
+          Class<?> c = android.appwidget.AppWidgetManager.class;
+          boolean ok = (Boolean) c.getMethod("isRequestPinAppWidgetSupported").invoke(m);
+          if (!ok) { st.setText("이 홈 화면은 바로 추가를 지원하지 않습니다. 홈 화면 빈 곳을 길게 눌러 위젯 목록에서 0mile 을 찾아 주세요."); return; }
+          c.getMethod("requestPinAppWidget", android.content.ComponentName.class, Bundle.class, android.app.PendingIntent.class)
+              .invoke(m, new android.content.ComponentName(MainActivity.this, TodayWidget.class), null, null);
+          st.setText("추가 창이 뜨면 「추가」를 눌러 주세요.");
+        } catch (Exception e) { st.setText("추가하지 못했습니다: " + e); }
+      }
+    });
+    box.addView(add);
 
     Button open = new Button(this);
     open.setText("0mile 열기");
