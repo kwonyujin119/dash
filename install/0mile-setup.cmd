@@ -1,6 +1,6 @@
 @echo off
 rem 0mile Windows setup - run once.
-rem   1) Win+Shift+D opens 0mile on the right half and the Claude app on the left half
+rem   1) Win+D (and Win+Shift+D) opens 0mile on the right half and the Claude app on the left half
 rem   2) lets the 0mile page arrange those two windows, open "This PC" and KakaoTalk, and search this computer
 set "GM_SELF=%~f0"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:GM_SELF); iex $s.Substring($s.IndexOf('#'+'PS#')+4)"
@@ -136,7 +136,13 @@ function Invoke-GmUnsplit { [GmWin]::Unsplit((Get-GmSelf)) }
 '@
   [IO.File]::WriteAllText((Join-Path $dir 'gm.ps1'), $gm, $utf8)
 
-  # ---- 1) Win+Shift+D ----
+  # ---- Win+D: ask Explorer to stop using it (takes effect after signing out and in again) ----
+  $adv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+  $curKeys = [string](Get-ItemProperty -Path $adv -Name DisabledHotkeys -ErrorAction SilentlyContinue).DisabledHotkeys
+  if ($curKeys -notmatch 'D') { Set-ItemProperty -Path $adv -Name DisabledHotkeys -Value ($curKeys + 'D') }
+  Remove-Item (Join-Path $dir 'hotkey.txt') -ErrorAction SilentlyContinue
+
+  # ---- 1) Win+D and Win+Shift+D ----
   $script = Join-Path $dir 'hotkey.ps1'
   $body = @'
 . (Join-Path $PSScriptRoot 'gm.ps1')
@@ -146,12 +152,22 @@ public class GmHotkey {
   [StructLayout(LayoutKind.Sequential)] public struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam; public IntPtr lParam; public uint time; public int x; public int y; }
   [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint mods, uint vk);
   [DllImport("user32.dll")] public static extern int GetMessage(out MSG msg, IntPtr hWnd, uint min, uint max);
+  [DllImport("user32.dll")] public static extern UIntPtr SetTimer(IntPtr hWnd, UIntPtr id, uint ms, IntPtr proc);
 }
 "@
 # MOD_SHIFT 0x4 + MOD_WIN 0x8 + MOD_NOREPEAT 0x4000, 'D' = 0x44
-if (-not [GmHotkey]::RegisterHotKey([IntPtr]::Zero, 1, 0x400C, 0x44)) { exit 1 }
+# id 1: Win+Shift+D (MOD_SHIFT 0x4 + MOD_WIN 0x8 + MOD_NOREPEAT 0x4000)   id 2: Win+D (MOD_WIN + MOD_NOREPEAT)   'D' = 0x44
+# Win+D belongs to Windows ("show desktop") until Explorer is told to give it up (DisabledHotkeys) and restarted,
+# so keep trying every 30 seconds until it is free.
+$shiftOk = [GmHotkey]::RegisterHotKey([IntPtr]::Zero, 1, 0x400C, 0x44)
+$winOk = [GmHotkey]::RegisterHotKey([IntPtr]::Zero, 2, 0x4008, 0x44)
+if (-not $shiftOk -and -not $winOk) { exit 1 }
+function Save-State { try { [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'hotkey.txt'), ("shift=$shiftOk win=$winOk")) } catch {} }
+Save-State
+[void][GmHotkey]::SetTimer([IntPtr]::Zero, [UIntPtr]::Zero, 30000, [IntPtr]::Zero)
 $m = New-Object GmHotkey+MSG
 while ([GmHotkey]::GetMessage([ref]$m, [IntPtr]::Zero, 0, 0) -gt 0) {
+  if ($m.message -eq 0x0113 -and -not $winOk) { $winOk = [GmHotkey]::RegisterHotKey([IntPtr]::Zero, 2, 0x4008, 0x44); if ($winOk) { Save-State } }
   if ($m.message -ne 0x0312) { continue }
   try {
     # already open: bring it forward. otherwise open it and wait for its window
@@ -359,8 +375,12 @@ if ($name -eq 'split') { Invoke-GmSplit } else { Invoke-GmUnsplit }
   else { Set-ItemProperty -Path "$key\shell\open\command" -Name '(default)' -Value "`"$psExe`" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$launch`" `"%1`"" }
 
   Write-Host ''
-  if ($hotkeyOk) { Write-Host '  [완료] 윈도우 + Shift + D : 왼쪽에 클로드, 오른쪽에 0mile 이 열립니다.' -ForegroundColor Green }
-  else { Write-Host '  [실패] 윈도우 + Shift + D 를 등록하지 못했습니다. 다른 프로그램이 이미 쓰고 있을 수 있습니다.' -ForegroundColor Yellow }
+  $hk = ''; try { $hk = [IO.File]::ReadAllText((Join-Path $dir 'hotkey.txt')) } catch {}
+  if ($hk -match 'win=True') { Write-Host '  [완료] 윈도우 + D : 왼쪽에 클로드, 오른쪽에 0mile 이 열립니다.' -ForegroundColor Green }
+  elseif ($hotkeyOk) { Write-Host '  [대기] 윈도우 + D 는 로그아웃했다가 다시 로그인(또는 재부팅)하면 적용됩니다. 그 전까지는 윈도우 + Shift + D 를 쓰세요.' -ForegroundColor Yellow }
+  else { Write-Host '  [실패] 단축키를 등록하지 못했습니다. 다른 프로그램이 이미 쓰고 있을 수 있습니다.' -ForegroundColor Yellow }
+  Write-Host '  참고: 윈도우 + D 의 원래 기능(바탕 화면 보기)은 꺼집니다. 되돌리려면 레지스트리'
+  Write-Host '        HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced 의 DisabledHotkeys 에서 D 를 지우고 다시 로그인하세요.'
   Write-Host '  [완료] 0mile 의 전체 화면 켜기 · 내컴퓨터 · 카카오톡 · 컴퓨터 전체 파일 찾기가 연결됐습니다.' -ForegroundColor Green
   Write-Host ''
   if ($vbsOk) { Write-Host '  [완료] 파워쉘 창이 보이지 않게 실행합니다.' -ForegroundColor Green } else { Write-Host '  [참고] 이 PC 는 VBScript 가 막혀 있어, 실행할 때 파워쉘 창이 잠깐 보일 수 있습니다.' -ForegroundColor Yellow }
