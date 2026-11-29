@@ -16,7 +16,7 @@ r"""
 import datetime, hashlib, json, os, re, secrets, shutil, sqlite3, sys, threading, time, urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-VERSION = '1.0'
+VERSION = '1.1'
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, 'data')
 CONF_PATH = os.path.join(DATA, 'config.json')
@@ -1188,6 +1188,7 @@ def main():
     print(f'  자동 업데이트:    {"켜짐(10분마다 확인)" if CONF.get("auto_update") else "꺼짐"}')
     print(f'  바깥 접속:        ' + ('cloudflared 없음 — start.bat 이 받지 못했으면 server 폴더에 cloudflared.exe 를 넣어 주세요' if not find_cloudflared() else ('공개 주소 만드는 중… (아래에 뜸)' if str(CONF.get('tunnel') or 'auto') != 'off' else '꺼짐')))
     print(line, flush=True)
+    print(f'  [정상] 서버 정상 작동 중 — 포트 {port}. 이 창을 닫으면 서버가 꺼집니다(최소화는 됩니다).', flush=True)
     threading.Thread(target=auto_update_loop, args=(srv,), daemon=True).start()
     if str(CONF.get('tunnel') or 'auto') != 'off':
         threading.Thread(target=tunnel_loop, args=(port,), daemon=True).start()

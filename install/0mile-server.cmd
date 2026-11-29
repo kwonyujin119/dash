@@ -6,6 +6,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllTex
 exit /b
 #PS#
 $ErrorActionPreference = 'Stop'
+function Test-GmServer {
+  try { $r = Invoke-WebRequest -Uri 'http://localhost:4849/api/gm/ping' -UseBasicParsing -TimeoutSec 3; return ($r.Content -like '*gongmile*') } catch { return $false }
+}
 try {
   $files = @{}
   $files['gm_server.py'] = @'
@@ -23,7 +26,7 @@ vZTrk5wKICDtmZTrqbQ6IGh0dHBzOi8va3dvbnl1amluMTE5LmdpdGh1Yi5pby9kYXNoLyDqsIAg7J20
 ICAgICAg6rCZ7J2AIFBDOiBodHRwOi8vbG9jYWxob3N0OjQ4NDkgIC8gIO2PsCDCtyDri6TrpbggUEM6IGNsb3VkZmxhcmVkIOqwgCDrp4zrk5zripQg6rO1
 6rCcIOyjvOyGjCjshJzrsoTqsIAg7KCA7J6l7IaM7J2YIHNlcnZlci11cmwuanNvbiDsl5Ag7KCB7Ja0IOuRoCkKIiIiCmltcG9ydCBkYXRldGltZSwgaGFz
 aGxpYiwganNvbiwgb3MsIHJlLCBzZWNyZXRzLCBzaHV0aWwsIHNxbGl0ZTMsIHN5cywgdGhyZWFkaW5nLCB0aW1lLCB1cmxsaWIucGFyc2UKZnJvbSBodHRw
-LnNlcnZlciBpbXBvcnQgVGhyZWFkaW5nSFRUUFNlcnZlciwgQmFzZUhUVFBSZXF1ZXN0SGFuZGxlcgoKVkVSU0lPTiA9ICcxLjAnCkJBU0UgPSBvcy5wYXRo
+LnNlcnZlciBpbXBvcnQgVGhyZWFkaW5nSFRUUFNlcnZlciwgQmFzZUhUVFBSZXF1ZXN0SGFuZGxlcgoKVkVSU0lPTiA9ICcxLjEnCkJBU0UgPSBvcy5wYXRo
 LmRpcm5hbWUob3MucGF0aC5hYnNwYXRoKF9fZmlsZV9fKSkKREFUQSA9IG9zLnBhdGguam9pbihCQVNFLCAnZGF0YScpCkNPTkZfUEFUSCA9IG9zLnBhdGgu
 am9pbihEQVRBLCAnY29uZmlnLmpzb24nKQpvcy5tYWtlZGlycyhEQVRBLCBleGlzdF9vaz1UcnVlKQoKU0VTU0lPTl9EQVlTID0gMTgwICAgICAgICAgICAg
 ICAgICAgICAjIOuhnOq3uOyduCDsnKDsp4Ao7JO4IOuVjOuniOuLpCDsl7DsnqUpCkxPR0lOX0ZBSUxTLCBMT0dJTl9XSU5ET1cgPSA4LCA2MDAgICAgIyAx
@@ -599,11 +602,13 @@ ZiBDT05GLmdldCgiYXV0b191cGRhdGUiKSBlbHNlICLqurzsp5AifScpCiAgICBwcmludChmJyAg67CU
 ZmxhcmVkIOyXhuydjCDigJQgc3RhcnQuYmF0IOydtCDrsJvsp4Ag66q77ZaI7Jy866m0IHNlcnZlciDtj7TrjZTsl5AgY2xvdWRmbGFyZWQuZXhlIOulvCDr
 hKPslrQg7KO87IS47JqUJyBpZiBub3QgZmluZF9jbG91ZGZsYXJlZCgpIGVsc2UgKCfqs7XqsJwg7KO87IaMIOunjOuTnOuKlCDspJHigKYgKOyVhOuemOyX
 kCDrnLgpJyBpZiBzdHIoQ09ORi5nZXQoJ3R1bm5lbCcpIG9yICdhdXRvJykgIT0gJ29mZicgZWxzZSAn6rq87KeQJykpKQogICAgcHJpbnQobGluZSwgZmx1
-c2g9VHJ1ZSkKICAgIHRocmVhZGluZy5UaHJlYWQodGFyZ2V0PWF1dG9fdXBkYXRlX2xvb3AsIGFyZ3M9KHNydiwpLCBkYWVtb249VHJ1ZSkuc3RhcnQoKQog
-ICAgaWYgc3RyKENPTkYuZ2V0KCd0dW5uZWwnKSBvciAnYXV0bycpICE9ICdvZmYnOgogICAgICAgIHRocmVhZGluZy5UaHJlYWQodGFyZ2V0PXR1bm5lbF9s
-b29wLCBhcmdzPShwb3J0LCksIGRhZW1vbj1UcnVlKS5zdGFydCgpCiAgICAgICAgdGhyZWFkaW5nLlRocmVhZCh0YXJnZXQ9cHVibGlzaF9sb29wLCBkYWVt
-b249VHJ1ZSkuc3RhcnQoKQogICAgdHJ5OgogICAgICAgIHNydi5zZXJ2ZV9mb3JldmVyKCkKICAgIGV4Y2VwdCBLZXlib2FyZEludGVycnVwdDoKICAgICAg
-ICBwcmludCgnXG7sooXro4ztlanri4jri6QuJykKCgppZiBfX25hbWVfXyA9PSAnX19tYWluX18nOgogICAgbWFpbigpCg==
+c2g9VHJ1ZSkKICAgIHByaW50KGYnICBb7KCV7IOBXSDshJzrsoQg7KCV7IOBIOyekeuPmSDspJEg4oCUIO2PrO2KuCB7cG9ydH0uIOydtCDssL3snYQg64ur
+7Jy866m0IOyEnOuyhOqwgCDqurzsp5Hri4jri6Qo7LWc7IaM7ZmU64qUIOuQqeuLiOuLpCkuJywgZmx1c2g9VHJ1ZSkKICAgIHRocmVhZGluZy5UaHJlYWQo
+dGFyZ2V0PWF1dG9fdXBkYXRlX2xvb3AsIGFyZ3M9KHNydiwpLCBkYWVtb249VHJ1ZSkuc3RhcnQoKQogICAgaWYgc3RyKENPTkYuZ2V0KCd0dW5uZWwnKSBv
+ciAnYXV0bycpICE9ICdvZmYnOgogICAgICAgIHRocmVhZGluZy5UaHJlYWQodGFyZ2V0PXR1bm5lbF9sb29wLCBhcmdzPShwb3J0LCksIGRhZW1vbj1UcnVl
+KS5zdGFydCgpCiAgICAgICAgdGhyZWFkaW5nLlRocmVhZCh0YXJnZXQ9cHVibGlzaF9sb29wLCBkYWVtb249VHJ1ZSkuc3RhcnQoKQogICAgdHJ5OgogICAg
+ICAgIHNydi5zZXJ2ZV9mb3JldmVyKCkKICAgIGV4Y2VwdCBLZXlib2FyZEludGVycnVwdDoKICAgICAgICBwcmludCgnXG7sooXro4ztlanri4jri6QuJykK
+CgppZiBfX25hbWVfXyA9PSAnX19tYWluX18nOgogICAgbWFpbigpCg==
 '@
   $files['start.bat'] = @'
 QGVjaG8gb2ZmDQpjaGNwIDY1MDAxID5udWwNCmNkIC9kICIlfmRwMCINCnNldCBQWVRIT05VVEY4PTENCnNldCBHTV9MT09QPTENCnRpdGxlIDBtaWxlIFBD
@@ -690,15 +695,18 @@ kOyDieq4sOyXkOyEnCDsnbQg7Y+0642U7JeQIOyngeygkSDrhKPsnYAg7YyM7J287J2AIO2ZlOuptOyX
   $bat = "@echo off`r`nrem 공마일 서버 자동 시작 (끄기: 이 파일 삭제)`r`ntimeout /t 20 /nobreak >nul`r`nstart `"`" /min `"$srv\start.bat`"`r`n"
   [IO.File]::WriteAllText($startup, $bat, [Text.Encoding]::GetEncoding(949))
 
-  # already running? then the new file is picked up on the next start
-  $running = $false
-  try { $t = New-Object Net.Sockets.TcpClient; $t.Connect('127.0.0.1', 4849); $running = $t.Connected; $t.Close() } catch {}
-  if (-not $running) { Start-Process -FilePath (Join-Path $srv 'start.bat') -WorkingDirectory $srv }
-
+  $was = Test-GmServer
+  if (-not $was) { Start-Process -FilePath (Join-Path $srv 'start.bat') -WorkingDirectory $srv }
   Write-Host ''
-  Write-Host "  [완료] 공마일 서버를 설치했습니다: $srv" -ForegroundColor Green
-  Write-Host "  [완료] 자료 폴더: $root  (갤러리 · 폴더 · 메모장)" -ForegroundColor Green
-  if ($running) { Write-Host '  서버가 이미 켜져 있습니다. 서버 창을 닫고 server\start.bat 을 다시 실행하면 새 파일로 켜집니다.' -ForegroundColor Yellow }
+  Write-Host "  서버 파일: $srv"
+  Write-Host "  자료 폴더: $root  (갤러리 · 폴더 · 메모장)"
+  Write-Host '  서버가 켜지는지 확인하는 중...'
+  $ok = $was
+  for ($i = 0; $i -lt 20 -and -not $ok; $i++) { Start-Sleep -Seconds 2; $ok = Test-GmServer }
+  Write-Host ''
+  if ($ok) { Write-Host '  [정상] 서버 정상 작동 중' -ForegroundColor Green }
+  else { Write-Host '  [확인 필요] 서버가 응답하지 않습니다. 새로 뜬 검은 창의 [ERROR] 줄을 확인하세요.' -ForegroundColor Red }
+  if ($was) { Write-Host '  서버가 이미 켜져 있었습니다. 새 서버 파일은 10분 안에 자동으로 적용되거나, 서버 창을 닫고 server\start.bat 을 다시 실행하면 바로 적용됩니다.' -ForegroundColor Yellow }
   else { Write-Host '  새로 뜬 검은 창이 서버입니다. 닫지 말고 두세요(최소화는 됩니다). 그 창에 접속코드가 나옵니다.' }
   Write-Host ''
   Write-Host '  다음: 공마일 화면 → 왼쪽 메뉴 [공마일DB] → 접속코드 입력'
