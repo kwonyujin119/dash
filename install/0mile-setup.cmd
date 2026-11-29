@@ -54,6 +54,7 @@ CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy By
   function Stop-Helper($name) { Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like "*0mile\$name*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force } }
   function Test-Helper($name) { [bool](Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like "*0mile\$name*" }) }
   # stop the running helpers first so their files can be replaced
+  try { Add-Type -Namespace ZmSetup -Name U -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string n); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);'; [void][ZmSetup.U]::ShowWindow([ZmSetup.U]::FindWindow('Shell_TrayWnd', [NullString]::Value), 8) } catch {}   # bring the taskbar back if a stopped helper left it hidden
   Stop-Helper 'hotkey.ps1'; Stop-Helper 'search.ps1'; Start-Sleep -Milliseconds 600
   Remove-Item (Join-Path $dir 'headless.txt') -ErrorAction SilentlyContinue
   Get-ChildItem $dir -Filter '*.dll' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
@@ -179,6 +180,42 @@ public class GmWin {
     APPBARDATA d = new APPBARDATA(); d.cbSize = Marshal.SizeOf(typeof(APPBARDATA)); d.lParam = (IntPtr)(on ? 1 : 2);
     SHAppBarMessage(10, ref d);
   }
+  // ---- taskbar stays away while 0mile is being used ----
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string name);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string name);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  static bool tbHidden = false, tbAuto = false;
+  // ABM_GETSTATE = 4
+  public static bool IsAutoHide() { APPBARDATA d = new APPBARDATA(); d.cbSize = Marshal.SizeOf(typeof(APPBARDATA)); return (SHAppBarMessage(4, ref d).ToUInt64() & 1) != 0; }
+  // SW_HIDE = 0, SW_SHOWNA = 8. Main taskbar and the ones on other monitors.
+  public static void ShowTray(bool show) {
+    IntPtr t = FindWindow("Shell_TrayWnd", null);
+    if (t != IntPtr.Zero && IsWindowVisible(t) != show) ShowWindow(t, show ? 8 : 0);
+    IntPtr s = IntPtr.Zero; int guard = 0;
+    while ((s = FindWindowEx(IntPtr.Zero, s, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero && guard++ < 16) if (IsWindowVisible(s) != show) ShowWindow(s, show ? 8 : 0);
+  }
+  static bool IsClaude(IntPtr h) {
+    try { uint pid; GetWindowThreadProcessId(h, out pid); return pid != 0 && System.Diagnostics.Process.GetProcessById((int)pid).ProcessName.ToLowerInvariant() == "claude"; } catch { return false; }
+  }
+  // called about once a second.
+  //  - a 0mile window is open: the taskbar is put on auto-hide (so it takes no room)
+  //  - 0mile or the Claude app is the window in front: the taskbar is hidden completely (it does not pop up at the screen edge)
+  //  - another program is in front (or the Start menu): it shows again in its auto-hide way
+  //  - no 0mile window: everything is put back
+  public static void TaskbarTick(bool enabled) {
+    IntPtr me = enabled ? Find("0mile") : IntPtr.Zero;
+    if (me == IntPtr.Zero) {
+      if (tbHidden) { ShowTray(true); tbHidden = false; }
+      if (tbAuto) { TaskbarAutoHide(false); tbAuto = false; }
+      return;
+    }
+    if (!IsAutoHide()) { TaskbarAutoHide(true); tbAuto = true; }
+    IntPtr fg = GetForegroundWindow();
+    bool front = fg == me || IsClaude(fg);
+    if (!front && fg != IntPtr.Zero) { StringBuilder s = new StringBuilder(64); GetWindowText(fg, s, 64); front = s.ToString().StartsWith("0mile", StringComparison.Ordinal); }
+    if (front) { ShowTray(false); tbHidden = true; }
+    else if (tbHidden) { ShowTray(true); tbHidden = false; }
+  }
   static void Place(IntPtr hw, int x, int y, int w, int h) {
     if (hw == IntPtr.Zero) return;
     ShowWindow(hw, 9);                                   // SW_RESTORE
@@ -261,10 +298,17 @@ $winOk = [GmHotkey]::RegisterHotKey([IntPtr]::Zero, 2, 0x4008, 0x44)
 if (-not $shiftOk -and -not $winOk) { exit 1 }
 function Save-State { try { [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'hotkey.txt'), ("shift=$shiftOk win=$winOk")) } catch {} }
 Save-State
-[void][GmHotkey]::SetTimer([IntPtr]::Zero, [UIntPtr]::Zero, 30000, [IntPtr]::Zero)
+try { [GmWin]::ShowTray($true) } catch {}   # in case an earlier run ended while the taskbar was hidden
+$tbOff = Join-Path $PSScriptRoot 'taskbar.off'
+$tick = 0
+[void][GmHotkey]::SetTimer([IntPtr]::Zero, [UIntPtr]::Zero, 1000, [IntPtr]::Zero)
 $m = New-Object GmHotkey+MSG
 while ([GmHotkey]::GetMessage([ref]$m, [IntPtr]::Zero, 0, 0) -gt 0) {
-  if ($m.message -eq 0x0113 -and -not $winOk) { $winOk = [GmHotkey]::RegisterHotKey([IntPtr]::Zero, 2, 0x4008, 0x44); if ($winOk) { Save-State } }
+  if ($m.message -eq 0x0113) {
+    $tick++
+    try { [GmWin]::TaskbarTick(-not (Test-Path $tbOff)) } catch {}
+    if (-not $winOk -and $tick % 30 -eq 0) { $winOk = [GmHotkey]::RegisterHotKey([IntPtr]::Zero, 2, 0x4008, 0x44); if ($winOk) { Save-State } }
+  }
   if ($m.message -ne 0x0312) { continue }
   try {
     # already open: bring it forward. otherwise open it and wait for its window
@@ -450,6 +494,35 @@ function Use-Cs($name, $src) {
   try { Add-Type -TypeDefinition $src -OutputAssembly $dll -ErrorAction Stop; Add-Type -Path $dll -ErrorAction Stop } catch { Add-Type -TypeDefinition $src }
 }
 try { Use-Cs 'zmwalk' $cs; $state.fast = $true; [ZmWalk]::Warm() } catch {}
+# bring another program's window to the front (used by the 0mile taskbar)
+$fgSrc = @"
+using System; using System.Runtime.InteropServices;
+public static class ZmFg {
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);
+  [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  public static bool Go(IntPtr h) {
+    if (!IsWindow(h)) return false;
+    if (IsIconic(h)) ShowWindow(h, 9);
+    uint pid; uint ft = GetWindowThreadProcessId(GetForegroundWindow(), out pid), me = GetCurrentThreadId();
+    bool at = ft != 0 && ft != me && AttachThreadInput(me, ft, true);
+    BringWindowToTop(h);
+    bool ok = SetForegroundWindow(h);
+    if (at) AttachThreadInput(me, ft, false);
+    if (!ok) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); ok = SetForegroundWindow(h); }   // Windows refused: tap Alt once and try again
+    return ok;
+  }
+}
+"@
+$state.fg = $false
+try { Use-Cs 'zmfg' $fgSrc; $state.fg = $true } catch {}
 
 $worker = {
   param($state, $q, $id)
@@ -554,7 +627,24 @@ while ($listener.IsListening) {
     elseif ($req.Headers['Origin'] -ne $Allowed) { $res.StatusCode = 403 }   # only the 0mile site may ask
     else {
       $path = $req.Url.AbsolutePath
-      if ($path -eq '/ping') { Send-Json $res @{ ok = $true; v = 3; cur = [bool](Get-Process -Name '0mile-cursor' -ErrorAction SilentlyContinue) } }
+      if ($path -eq '/ping') { Send-Json $res @{ ok = $true; v = 5; cur = [bool](Get-Process -Name '0mile-cursor' -ErrorAction SilentlyContinue); tb = -not (Test-Path (Join-Path $PSScriptRoot 'taskbar.off')) } }
+      elseif ($path -eq '/wins') {
+        # programs that have a window (one per program), for the 0mile taskbar
+        $skip = 'TextInputHost', 'ShellExperienceHost', 'SearchHost', 'StartMenuExperienceHost', 'LockApp', '0mile-cursor', 'explorer_dummy'
+        $w = @(Get-Process | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero -and $_.MainWindowTitle -and ($skip -notcontains $_.ProcessName) -and -not $_.MainWindowTitle.StartsWith('0mile') } | Select-Object -First 30 | ForEach-Object { @{ h = [string]$_.MainWindowHandle.ToInt64(); t = [string]$_.MainWindowTitle; n = [string]$_.ProcessName } })
+        Send-Json $res @{ w = $w }
+      }
+      elseif ($path -eq '/focus') {
+        $h = Get-Param $req 'h'
+        $ok = $false
+        if ($state.fg -and $h -match '^[0-9]{1,19}$') { try { $ok = [ZmFg]::Go([IntPtr][long]$h) } catch {} }
+        Send-Json $res @{ ok = [bool]$ok }
+      }
+      elseif ($path -eq '/taskbar') {
+        $tf = Join-Path $PSScriptRoot 'taskbar.off'
+        if ((Get-Param $req 'on') -eq '0') { [IO.File]::WriteAllText($tf, '1') } else { Remove-Item $tf -ErrorAction SilentlyContinue }
+        Send-Json $res @{ ok = $true }
+      }
       elseif ($path -eq '/cursor') {
         $ce = Join-Path $PSScriptRoot '0mile-cursor.exe'; $coff = Join-Path $PSScriptRoot 'cursor.off'
         if ((Get-Param $req 'on') -eq '0') { [IO.File]::WriteAllText($coff, '1'); Get-Process -Name '0mile-cursor' -ErrorAction SilentlyContinue | Stop-Process -Force }
@@ -647,6 +737,8 @@ if ($name -eq 'split') { Invoke-GmSplit } else { Invoke-GmUnsplit }
   else { Write-Host '  [참고] 이 PC 는 두 방식이 모두 막혀 있어, 실행할 때 파워쉘 창이 잠깐 보일 수 있습니다.' -ForegroundColor Yellow }
   Start-Sleep -Seconds 2
   if ($curOk) { Write-Host '  [완료] 커서 포인트가 클로드를 포함한 모든 프로그램 위에서 보입니다. (끄기: 0mile 설명서의 「커서 포인트 끄기」)' -ForegroundColor Green } else { Write-Host '  [참고] 모든 프로그램 위 커서 포인트는 이 PC 에서 만들지 못했습니다. 0mile 화면 안에서만 보입니다.' -ForegroundColor Yellow }
+  Write-Host '  [완료] 0mile(또는 클로드)을 쓰는 동안 윈도우 작업 표시줄이 뜨지 않습니다. 다른 프로그램으로 가면 다시 나옵니다. (끄기: 0mile 의 「배치」 창)' -ForegroundColor Green
+  Write-Host '  [완료] 0mile 아래쪽 시작줄에 지금 열려 있는 윈도우 프로그램이 나오고, 누르면 그 창으로 넘어갑니다.' -ForegroundColor Green
   Write-Host '  [완료] kwonyujin 폴더의 바로가기는 브라우저 탭이 아니라 앱 창으로 열립니다.' -ForegroundColor Green
   if (Test-Helper 'search.ps1') { Write-Host '  [완료] 파일 찾기 도우미: 모든 드라이브를 동시에 찾고, 파일 이름을 기억해 두 번째부터는 바로 찾습니다.' -ForegroundColor Green }
   Write-Host '  참고: 전체 화면을 켜면 작업 표시줄이 자동 숨김으로 바뀌고, 끄면 원래대로 돌아옵니다.'
