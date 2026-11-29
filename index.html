@@ -1548,11 +1548,12 @@ const loadCfg=()=>sailCfg||(sailCfg=new Promise(res=>{if(window.ICTC_CONFIG) ret
 async function sailRpc(fn,body){const c=await loadCfg(); if(!c||!c.supabaseUrl) throw new Error('NO_CONFIG');
   const r=await fetch(`${c.supabaseUrl}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:c.supabaseAnonKey,Authorization:'Bearer '+c.supabaseAnonKey,'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(body)});
   if(!r.ok){let m='';try{const j=await r.json();m=j.message||j.hint||''}catch(e){} throw new Error(m||'HTTP_'+r.status)}
-  const t=await r.text(); return t?JSON.parse(t):null}
+  const t=await r.text(); if(/_(save|delete)$/.test(fn)) rtPing(/chat/.test(fn)?'chat':'sail'); return t?JSON.parse(t):null}
 const sailMsg=m=>/USER_PIN_INVALID|USER_NOT_FOUND/.test(m)?'번호나 비밀번호가 맞지 않습니다':/NO_CONFIG/.test(m)?'SAIL:41 설정을 불러오지 못했습니다':/Failed to fetch|NetworkError|Load failed/.test(m)?'인터넷 연결을 확인하세요':'가져오지 못했습니다 ('+m.slice(0,40)+')';
 const isD=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||''), isT=v=>/^\d{1,2}:\d{2}$/.test(v||'');
 async function sailSync(manual){const me=sailMe(); if(!me||me.id!==(SAIL.me||{}).id) SAIL.lock=false; SAIL.me=me;
   if(!me){SAIL.items=[];SAIL.err='';sailPaint();return} if(SAIL.busy||(SAIL.lock&&!manual)) return; SAIL.busy=true;
+  let changed=true;
   try{const items=[]; let nodue=0;
     for(const r of await sailRpc('ictc_personal_list',{p_id:me.id,p_pin:me.pin})||[]){const x=r.data||{}; if(!isD(x.due)){nodue++;continue}
       items.push({k:'p',t:String(x.title||'제목 없음'),d:x.due,d2:x.due,s:null,e:null,c:tcKey(x.category),done:x.status==='완료',status:x.status||'',cat:x.category||'',memo:x.detail||'',raw:x})}
@@ -1563,11 +1564,12 @@ async function sailSync(manual){const me=sailMe(); if(!me||me.id!==(SAIL.me||{})
       sched=true}catch(e){if(/VIEW_PIN/.test(e.message)) localStorage.removeItem('gm0.sail.view')}
     if(vp) try{for(const r of await sailRpc('ictc_list',{p_pin:vp,p_kind:'tasks',p_board:lsj('ictc.board')||'main'})||[]){const x=r.data||{}; if(!isD(x.due)) continue;
         items.push({k:'t',t:String(x.title||'제목 없음')+(x.owner?' · '+x.owner:''),d:x.due,d2:x.due,s:null,e:null,c:tcKey(x.category),done:x.status==='완료',status:x.status||'',cat:x.category||'',memo:x.detail||'',raw:x})}}catch(e){}
-    items.forEach((x,i)=>x.i=i); Object.assign(SAIL,{items,at:Date.now(),err:'',sched,nodue,lock:false});
+    items.forEach((x,i)=>x.i=i); {const sig=JSON.stringify(items.map(x=>[x.k,x.raw||[x.t,x.d,x.s,x.e,x.done]])); changed=sig!==SAIL.sig||!!SAIL.err||!SAIL.at; SAIL.sig=sig}
+    Object.assign(SAIL,{items,at:Date.now(),err:'',sched,nodue,lock:false});
     try{localStorage.setItem('gm0.sail.cache',JSON.stringify({items,at:SAIL.at,sched,nodue}))}catch(e){}
     if(manual) toast(`SAIL:41 에서 ${items.length}건을 가져왔습니다`)}
   catch(e){SAIL.err=sailMsg(e.message); if(/USER_/.test(e.message)){SAIL.lock=true;SAIL.items=[];if(SAIL.own){localStorage.removeItem('gm0.sail.me');SAIL.me=null}} if(manual) toast(SAIL.err)}
-  SAIL.busy=false; sailPaint()}
+  SAIL.busy=false; if(changed||manual) sailPaint(); rtOpen()}
 /* SAIL:41 의 일정표 · 주요업무 · 41망을 0mile 안에서 본다(읽기 전용). 조회 PIN · 톡방 입장코드는 같은 브라우저의 SAIL:41 것을 그대로 쓰고, 없으면 여기서 한 번 받는다 */
 function imgView(u,n){let v=$('#imgv'); if(!v){v=document.createElement('div'); v.id='imgv'; stage.appendChild(v); v.onclick=e=>{if(!e.target.closest('a')) v.remove()}} v.innerHTML=`<img src="${esc(u)}" alt="${esc(n)}"><div><b>${esc(n)}</b><a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none">새 창에서 열기</a><button class="btn sm pri">닫기</button></div>`}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#imgv')){$('#imgv').remove(); e.stopPropagation()}},true);
@@ -1732,10 +1734,24 @@ layoutApply(); lkPaint(); if(VM[TAB]!=='cal') setTimeout(()=>mainView(TAB),0);
 $('#stf').innerHTML=ic('r'); $('#stf').onclick=()=>{S.ui.stc=!S.ui.stc; save(); document.body.classList.toggle('stc',!!S.ui.stc)}; document.body.classList.toggle('stc',!!S.ui.stc);
 $('#p-tabs').onclick=$('#lk').onclick=e=>{const tb=e.target.closest('[data-tab]'), b=e.target.closest('[data-hub]'); if(e.target.closest('[data-keys]')) return keysShow(); if(tb) tabGo(tb.dataset.tab); else if(b) hubOpen(b.dataset.hub)};
 $('#nav').addEventListener('click',e=>{if(e.target.closest('button.on')&&MAINV!=='cal'){VM[TAB]='cal'; CALK=TAB; mainView('cal')}});
-setInterval(async()=>{if(document.hidden||!hubPin()) return; if($('#w-hub')) await hubLoad(true,'chat'); if(MAINV!=='cal'&&!HUB.add) await hubLoad(true,MAINV)},45000);
+setInterval(async()=>{if(document.hidden||!hubPin()) return; if(MAINV!=='cal'&&!HUB.add) await hubLoad(true,MAINV)},30000);
+setInterval(()=>{if(!document.hidden&&hubPin()&&$('#w-hub')&&HUB.room&&!HUB.busy) hubLoad(true,'chat')},12000);   // 41망은 방을 열어 둔 동안 12초마다
 $('#hubv').addEventListener('click',e=>ACT.hub(e)); $('#hubv').addEventListener('submit',hubForm);
 /* 홈 화면 아이콘을 길게 눌러 나오는 바로가기(manifest 의 shortcuts): ?go=이름 으로 들어오면 그 창을 바로 연다 */
 {const go=new URLSearchParams(location.search).get('go'); if(go){history.replaceState(null,'',location.pathname); setTimeout(()=>{const f={schedule:()=>hubOpen('schedule'),tasks:()=>hubOpen('tasks'),personal:()=>hubOpen('personal'),chat:()=>hubOpen('chat'),notes:()=>openApp('notes'),gallery:()=>openApp('gallery')}[go]; if(f) f()},700)}}
+/* 즉시 반영: 저장하면 같은 조회 PIN 을 쓰는 다른 기기의 0mile 에 "바뀌었다"는 신호만 보낸다(내용은 보내지 않는다). 받은 기기는 바로 다시 가져온다.
+   SAIL:41 저장소의 실시간 통로(broadcast)를 빌려 쓴다. 통로가 안 열려도 30초마다 가져오므로 늦어질 뿐 빠지는 것은 없다 */
+const RT={ws:null,ok:false,ref:0,topic:'',hb:0,retry:0,t:0};
+async function rtOpen(){if(RT.ws||document.hidden||!('WebSocket' in window)) return; const vp=hubPin(); if(!vp) return; let c=null; try{c=await loadCfg()}catch(e){} if(!c||!c.supabaseUrl||RT.ws) return;
+  RT.topic='realtime:zm'+[...(vp+'|'+hubBoard())].reduce((a,ch)=>Math.imul(a^ch.charCodeAt(0),16777619)>>>0,2166136261).toString(36);
+  let ws; try{ws=new WebSocket(c.supabaseUrl.replace(/^http/,'ws')+'/realtime/v1/websocket?apikey='+encodeURIComponent(c.supabaseAnonKey)+'&vsn=1.0.0')}catch(e){return} RT.ws=ws;
+  const send=(topic,event,payload)=>{try{ws.send(JSON.stringify({topic,event,payload,ref:String(++RT.ref)}))}catch(e){}};
+  ws.onopen=()=>{RT.retry=0; send(RT.topic,'phx_join',{config:{broadcast:{ack:false,self:false},presence:{key:''},postgres_changes:[]}}); RT.hb=setInterval(()=>send('phoenix','heartbeat',{}),25000)};
+  ws.onmessage=e=>{let m; try{m=JSON.parse(e.data)}catch(x){return} if(m.topic!==RT.topic) return; if(m.event==='phx_reply'&&m.payload&&m.payload.status==='ok') RT.ok=true; if(m.event==='broadcast'&&m.payload&&m.payload.event==='chg') rtGot(m.payload.payload||{})};
+  const end=()=>{if(RT.ws!==ws) return; clearInterval(RT.hb); RT.ws=null; RT.ok=false; RT.retry=Math.min(12,RT.retry+1); setTimeout(rtOpen,RT.retry*5000)}; ws.onclose=end; ws.onerror=()=>{try{ws.close()}catch(e){} end()}}
+function rtPing(k){if(RT.ws&&RT.ok) try{RT.ws.send(JSON.stringify({topic:RT.topic,event:'broadcast',payload:{type:'broadcast',event:'chg',payload:{k}},ref:String(++RT.ref)}))}catch(e){}}
+function rtGot(p){clearTimeout(RT.t); RT.t=setTimeout(()=>{if(p.k==='db') return sync(); if(p.k==='chat'){if($('#w-hub')&&HUB.room) hubLoad(true,'chat'); return} sailSync(); if(MAINV!=='cal'&&!HUB.add) hubLoad(true,MAINV)},250)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) rtOpen()});
 function sailPaint(){const b=$('#slb'); b.className='btn '+(SAIL.err?'bad':SAIL.me&&SAIL.at?'ok':''); b.innerHTML=`<i></i>SAIL:41${SAIL.me&&!SAIL.err?' · '+SAIL.items.length+'건':SAIL.err?' · 확인 필요':' 연동'}`; draw(); refresh()}
 async function sailForm(e){e.preventDefault(); const f=e.target, btn=f.querySelector('button'); btn.disabled=true;
   if(f.dataset.f==='view'){localStorage.setItem('gm0.sail.view',JSON.stringify(f.vp.value.trim())); await sailSync(true); if(!SAIL.sched) toast('조회 PIN 이 맞지 않습니다'); return}
@@ -1749,7 +1765,7 @@ function sailShow(i){const x=SAIL.items[i]; if(!x) return; const row=(k,v)=>v?`<
   $('#iv').classList.add('on'); $('#iv-x').onclick=()=>$('#iv').classList.remove('on'); $('#iv-o').onclick=()=>ext(SAIL_URL+'#'+(SK[x.k])); $('#iv-x').focus()}
 $('#iv').addEventListener('mousedown',e=>{if(e.target.id==='iv')e.currentTarget.classList.remove('on')});
 $('#slb').onclick=()=>openApp('sail');
-SAIL.me=sailMe(); sailSync(); setInterval(()=>sailSync(),3e5);
+SAIL.me=sailMe(); sailSync(); setInterval(()=>{if(!document.hidden) sailSync()},3e4);   // SAIL:41 화면과 같은 30초. 다른 기기의 0mile 이 저장하면 아래 신호로 바로 가져온다
 
 /* ── 공마일DB: 메모 · 메모 묶음 · 폴더 파일 · 갤러리 사진을 PC 서버(server/gm_server.py)와 맞춘다 ──
    서버 찾기: 같은 PC(http://localhost:4849) → 저장소의 server-url.json(서버가 적어 둔 공개 주소) → 전에 쓰던 주소.
@@ -1827,10 +1843,11 @@ async function sync(manual){if(S.ui.sync===false||SYN.busy||locked()) return; if
     for(const id in loc){if(SY.h[id]===loc[id].hash) continue;
       if(id[0]==='f'){const o=FILES.find(x=>x.id===id.slice(2)); if(o&&o.blob&&!SY.b[o.id]){const r=await gmFetch('/api/gm/blob?id='+encodeURIComponent(id),{method:'POST',body:o.blob,headers:{'Content-Type':'application/octet-stream'},ms:9e5}); if(r.status===401){GM.auth=false; throw new Error('AUTH')} if(!r.ok){let m='HTTP_'+r.status; try{m=(await r.json()).error||m}catch(e){} throw new Error(m)} SY.b[o.id]=1; sySave()}}
       items.push({id,kind:loc[id].kind,data:loc[id].data})}
-    for(const id in SY.h) if(!loc[id]&&!(id[0]==='f'&&!filesReady)) items.push({id,kind:id[0]==='n'?'note':id[0]==='d'?'nfolder':id[0]==='a'?'galbum':'file',deleted:true});
+    for(const id in SY.h) if(!loc[id]&&!(id[0]==='f'&&!filesReady)) items.push({id,kind:id[0]==='n'?'note':id[0]==='d'?'nfolder':id[0]==='a'?'galbum':id[0]==='p'?'ffolder':'file',deleted:true});
     SYN.skip=filesReady?FILES.filter(o=>o.blob&&!syncable(o)).length:0;
     for(let i=0;i<items.length;i+=100){const part=items.slice(i,i+100); await gmJson('/api/gm/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:part}),ms:6e4});
       for(const it of part){if(it.deleted){delete SY.h[it.id]; delete SY.b[it.id.slice(2)]} else SY.h[it.id]=loc[it.id].hash}}
+    if(items.length) rtPing('db');
     SY.since=cur; sySave();
     // 3) 다른 기기가 올린 파일 내용 받기
     if(filesReady) for(const o of FILES.filter(x=>x.need&&!x.blob)){const r=await gmFetch('/api/gm/blob?id='+encodeURIComponent('f:'+o.id),{ms:9e5}); if(!r.ok) continue;
@@ -1843,8 +1860,8 @@ async function sync(manual){if(S.ui.sync===false||SYN.busy||locked()) return; if
 async function gmCheck(){if(SYN.busy||document.hidden) return; const was=GM.ok+'/'+GM.auth, had=GM.ok, auth0=GM.auth; if(!GM.url){await gmFind()} else{try{const c=new AbortController(), t=setTimeout(()=>c.abort(),/^http:\/\/localhost/.test(GM.url)?4500:9000), r=await fetch(GM.url+'/api/gm/ping',{cache:'no-store',signal:c.signal,headers:GM.tok?{Authorization:'Bearer '+GM.tok}:{}}); clearTimeout(t); const j=await r.json(); GM.ok=!!(j&&j.app==='gongmile'); GM.auth=GM.ok&&!!j.auth; if(GM.ok){GM.miss=0; const o=JSON.stringify(GM.pub||{}); GM.pub=j; if(o!==JSON.stringify(j)) gmPaint()}}catch(e){if(!await gmFind()){GM.miss=(GM.miss||0)+1; if(had&&GM.miss<2){GM.ok=true; GM.auth=auth0; setTimeout(gmCheck,8000)}}}}
   if(was!==GM.ok+'/'+GM.auth){gmPaint(); if(GM.ok&&GM.auth) sync()}}
 setInterval(gmCheck,30000); document.addEventListener('visibilitychange',()=>{if(!document.hidden) gmCheck()}); addEventListener('online',()=>gmCheck());
-gmPaint(); setInterval(()=>{if(!document.hidden) sync()},60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden) sync()}); syncSoon();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-SAIL.at>6e4) sailSync()});
+gmPaint(); setInterval(()=>{if(!document.hidden) sync()},20000); addEventListener('focus',()=>sync()); document.addEventListener('visibilitychange',()=>{if(!document.hidden) sync()}); syncSoon();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-SAIL.at>5e3) sailSync()}); addEventListener('focus',()=>{if(Date.now()-SAIL.at>5e3) sailSync()}); addEventListener('online',()=>sailSync());
 addEventListener('storage',e=>{if(e.key==='ictc.me'||e.key==='ictc.viewPin') sailSync()});
 
 /* ── 설치 (접속하면 바로 묻는다) ── */
