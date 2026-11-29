@@ -16,7 +16,7 @@ r"""
 import datetime, hashlib, json, os, re, secrets, shutil, sqlite3, sys, threading, time, urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-VERSION = '1.1'
+VERSION = '1.2'
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, 'data')
 CONF_PATH = os.path.join(DATA, 'config.json')
@@ -936,8 +936,8 @@ def publish_loop():
 
 
 def find_cloudflared():
-    for d in (BASE, os.path.dirname(BASE)):
-        for n in ('cloudflared.exe', 'cloudflared'):
+    for d in (BASE, os.path.dirname(BASE), 'D:\\사진저장소\\server', 'D:\\사진저장소', os.path.join(os.environ.get('USERPROFILE', ''), 'Downloads')):
+        for n in ('cloudflared.exe', 'cloudflared-windows-amd64.exe', 'cloudflared'):
             p = os.path.join(d, n)
             if os.path.isfile(p):
                 return p
