@@ -819,9 +819,9 @@ const APPS={manual:['설명서','book','#2457D6'],notes:['메모장','note','#E0
   gallery:['갤러리','image','#0F9D6B'],files:['폴더','folder','#E0A21B'],kfolder:['kwonyujin 폴더','folder','#2457D6'],tools:['TOOL 폴더','folder','#5B4BD6'],sail:['SAIL:41 연동','link','#0C8A9E'],hub:['41망','chat','#0C8A9E'],layout:['화면 배치','panel','#3B4660'],web:['공마일 브라우저','globe','#2457D6'],find:['파일 찾기','search','#0C8A9E'],pcdb:['공마일DB','folder','#0F9D6B']};
 const MENU0=['sail','pcdb','manual','notes','calc','shift','trash'], MENUX=['layout','calc','manual'];
 const menuKeys=()=>(Array.isArray(S.ui.menu)?S.ui.menu:MENU0).filter(k=>APPS[k]);
-function navDraw(){$('#nav').innerHTML=`<button class="on" title="SAIL:41 (업무표)">${ic('cal')}<span>SAIL:41</span></button>`+menuKeys().map(k=>`<button data-app="${k}" title="${APPS[k][0]}">${ic(APPS[k][1])}<span>${APPS[k][0]}</span></button>`).join(''); if(typeof gmPaint==='function') try{gmPaint()}catch(e){}}
+function navDraw(){$('#nav').innerHTML=menuKeys().map(k=>`<button data-app="${k}" title="${APPS[k][0]}">${ic(APPS[k][1])}<span>${APPS[k][0]}</span></button>`).join(''); if(typeof gmPaint==='function') try{gmPaint()}catch(e){}}
 navDraw();
-/* 「메뉴」 글자를 누르면 메뉴 항목을 접는다(SAIL:41 은 남긴다) */
+/* 「메뉴」 글자를 누르면 메뉴 항목을 접는다 */
 function capDraw(){const f=!!S.ui.nf; document.body.classList.toggle('nf',f); const c=$('#capm'); c.setAttribute('aria-expanded',String(!f)); c.innerHTML=`<span>메뉴${f?` · ${menuKeys().length}개 접힘`:''}</span><i>${ic('r')}</i>`}
 $('#capm').onclick=()=>{S.ui.nf=!S.ui.nf; save(); capDraw()}; $('#capm').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault(); $('#capm').click()}}; capDraw();
 $('#nav').onclick=e=>{const b=e.target.closest('[data-app]'); if(b) openApp(b.dataset.app)};
@@ -1035,7 +1035,7 @@ const RENDER={
       <h3 class="lyh">0mile 시작줄 <small>맨 아래 줄: 시작 · 열린 창 · 윈도우 프로그램 · 시계</small></h3>${seg('tbar',S.ui.tbar===false?'0':'1',[['1','보이기'],['0','숨기기']])}
       <h3 class="lyh">머리 줄 배치 <small>윗줄 = 제목이 있는 줄 · 아랫줄 = 「오늘 N건」이 있는 줄</small></h3>
       ${['title','date','tabs','chat'].map(k=>`<div class="lyr"><span>${POSN[k]}</span>${seg('pos:'+k,posOf(k),[['1L','윗줄 왼쪽'],['1R','윗줄 오른쪽'],['2L','아랫줄 왼쪽'],['2R','아랫줄 오른쪽']])}</div>`).join('')}
-      <h3 class="lyh">메뉴 항목 <small>SAIL:41 은 항상 맨 위</small></h3>
+      <h3 class="lyh">메뉴 항목</h3>
       <ul class="lym">${mk.map((k,i)=>`<li>${ic(APPS[k][1])}<span>${APPS[k][0]}</span><button class="btn sm" data-mv="${i}" data-d="-1" ${i?'':'disabled'} aria-label="위로">↑</button><button class="btn sm" data-mv="${i}" data-d="1" ${i<mk.length-1?'':'disabled'} aria-label="아래로">↓</button><button class="btn sm dan" data-rm="${i}" aria-label="빼기">${ic('x')}</button></li>`).join('')||'<li style="color:var(--mu)">메뉴 항목이 없습니다</li>'}</ul>
       ${rest.length?`<div class="fd-tb" style="flex-wrap:wrap;gap:6px"><span style="color:var(--mu);font-size:15px;width:100%">눌러서 메뉴에 넣기</span>${rest.map(k=>`<button class="btn sm" data-add="${k}">${ic('plus')}${APPS[k][0]}</button>`).join('')}</div>`:''}
       <div class="note" style="margin-top:18px;font-size:15px">끌어서도 옮길 수 있습니다 (폰 · 탭은 길게 누른 뒤 끌기): 제목 · 날짜 · 탭 상자 · 41망 단추, 시계, 메뉴 항목(순서), 「메뉴」 글자(메뉴 좌우), 아이콘 줄의 ↕ 단추나 접힌 띠(위아래).</div>
