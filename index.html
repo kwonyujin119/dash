@@ -366,6 +366,7 @@ body.narrow:not(.phone) .f3{grid-template-columns:1fr 1fr 1.2fr;gap:8px}
 #spot{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:none;z-index:2147483000;opacity:0;transition:opacity .2s;will-change:transform;display:none;
   background:radial-gradient(circle,rgba(255,190,0,.8) 0%,rgba(255,186,0,.5) 20%,rgba(255,170,0,.16) 46%,rgba(255,170,0,0) 68%)}
 @media (hover:hover) and (pointer:fine){
+  body.oscur #spot{display:none!important}
   body.spot-on #spot{display:block} body.spot-on #spot.show{opacity:1}
   body.spot-on,body.spot-on *{cursor:url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2228%22%20height=%2228%22%20viewBox=%220%200%2028%2028%22%3E%3Cpath%20d=%22M4%202.5v20.2l5.3-5.1%203.8%208.4%203.5-1.5-3.8-8.3h7.4z%22%20fill=%22%23141A26%22%20stroke=%22%23FFFFFF%22%20stroke-width=%221.7%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E') 4 3,auto}
   body.spot-on a,body.spot-on button,body.spot-on button *,body.spot-on a *,body.spot-on label,body.spot-on label *,body.spot-on select,body.spot-on .day,body.spot-on [data-id],body.spot-on [data-id] *,body.spot-on [data-n],body.spot-on [data-n] *,body.spot-on .bar{cursor:url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2228%22%20height=%2228%22%20viewBox=%220%200%2028%2028%22%3E%3Cpath%20d=%22M4%202.5v20.2l5.3-5.1%203.8%208.4%203.5-1.5-3.8-8.3h7.4z%22%20fill=%22%23FFBE00%22%20stroke=%22%23141A26%22%20stroke-width=%221.7%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E') 4 3,pointer}
@@ -1017,7 +1018,7 @@ const ACT={
     if(a==='gout'){gmJson('/api/gm/logout',{method:'POST'}).catch(()=>{}); GM.tok=''; GM.auth=false; localStorage.removeItem('gm0.srv.tok'); gmPaint()}},
   manual:e=>{const b=e.target.closest('[data-a]'); if(!b) return;
     if(b.dataset.a==='fx'){S.ui.fx=S.ui.fx===false; save(); ui(); RENDER.manual($('#w-manual .wb'))}
-    if(b.dataset.a==='spot'){S.ui.spot=S.ui.spot===false; save(); ui(); RENDER.manual($('#w-manual .wb'))}
+    if(b.dataset.a==='spot'){S.ui.spot=S.ui.spot===false; save(); ui(); if(isWin) hp('/cursor?on='+(S.ui.spot===false?0:1),2500).then(()=>setTimeout(winCheck,900)); RENDER.manual($('#w-manual .wb'))}
     if(b.dataset.a==='wipe') wipeAll()},
   find:e=>{const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
     if(a==='root') rootAdd(); else if(a==='rdel') rootDel(b.dataset.id); else if(a==='stop') FIND.stop=true;
@@ -1153,7 +1154,8 @@ $('#sf').onsubmit=e=>{e.preventDefault(); const q=$('#sq').value.trim(); openApp
 /* ── 윈도우 연결 표시: 찾기 도우미가 답하면 「연결됨」. 화면이 열려 있는 동안 30초마다 확인한다 ── */
 let winOk=false, winTried=false;
 function winPaint(){const b=$('#wnb'); b.hidden=!isWin||document.body.classList.contains('phone'); b.className='btn '+(winOk?'ok':''); b.title=winOk?'이 컴퓨터와 연결돼 있습니다':'눌러서 이 컴퓨터와 연결합니다'; b.innerHTML=`<i></i><span>${winOk?'윈도우 연결됨':'윈도우 연결 안 됨'}</span>`}
-async function winCheck(){if(!isWin) return winPaint(); const ok=!!(await hp('/ping',1500)); if(ok!==winOk||!$('#wnb').innerHTML){winOk=ok; winPaint()} if(ok&&!S.ui.helper){S.ui.helper=true; save(); dockDraw()}}
+async function winCheck(){if(!isWin) return winPaint(); const pg=await hp('/ping',1500), ok=!!pg; document.body.classList.toggle('oscur',!!(pg&&pg.cur));   // 윈도우 전체 커서 포인트가 켜져 있으면 화면 안의 것은 숨긴다(겹쳐 보이지 않게)
+  if(ok!==winOk||!$('#wnb').innerHTML){winOk=ok; winPaint()} if(ok&&!S.ui.helper){S.ui.helper=true; save(); dockDraw()}}
 $('#wnb').onclick=async()=>{if(winOk) return toast('이 컴퓨터와 연결돼 있습니다'); toast('연결하는 중…'); winTried=true; winOk=await hpUp(); winPaint(); if(winOk){if(!S.ui.helper){S.ui.helper=true;save();dockDraw()} toast('이 컴퓨터와 연결됐습니다')} else needSetup('윈도우')};
 // 전에 연결한 적이 있으면, 처음 누르는 순간 도우미를 조용히 깨운다(다른 호출과 겹치지 않게)
 addEventListener('pointerdown',e=>{if(!isWin||winOk||winTried||!S.ui.helper||locked()||e.target.closest('#wnb,#fsb,.slot,.dot')) return; setTimeout(async()=>{if(winOk||winTried||Date.now()-lastProto<2500) return; winTried=true; winOk=await hpUp(); winPaint()},0)},true);

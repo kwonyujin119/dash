@@ -93,6 +93,50 @@ public static class ZmRun {
     Add-Type -TypeDefinition $runSrc -OutputAssembly $runExe -OutputType WindowsApplication -ErrorAction Stop
     $exeOk = Test-Path $runExe
   } catch { $exeOk = $false }
+  # ---- cursor point over every program (the Claude app too): a small see-through circle that follows the mouse. Clicks pass straight through it. ----
+  $curExe = Join-Path $dir '0mile-cursor.exe'
+  $curSrc = @'
+using System; using System.Drawing; using System.Drawing.Drawing2D; using System.Runtime.InteropServices; using System.Windows.Forms;
+public class ZmCursor : Form {
+  [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
+  [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
+  [StructLayout(LayoutKind.Sequential)] struct POINT { public int X; public int Y; }
+  const int D = 38;
+  System.Windows.Forms.Timer tm = new System.Windows.Forms.Timer();
+  int lx = -9999, ly = -9999, n = 0;
+  public ZmCursor() {
+    FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
+    AutoScaleMode = AutoScaleMode.None; BackColor = Color.FromArgb(255, 190, 40); Opacity = 0.30; Width = D; Height = D; Left = -200; Top = -200;
+    GraphicsPath g = new GraphicsPath(); g.AddEllipse(0, 0, D, D); Region = new Region(g);
+    tm.Interval = 15; tm.Tick += delegate { Step(); }; tm.Start();
+  }
+  protected override bool ShowWithoutActivation { get { return true; } }
+  // layered + click-through + no taskbar button + topmost + never takes focus
+  protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x80000 | 0x20 | 0x80 | 0x8 | 0x08000000; return c; } }
+  void Step() {
+    POINT p; if (!GetCursorPos(out p)) return;
+    n++; if (p.X == lx && p.Y == ly && n % 66 != 0) return;   // still: only re-assert "on top" about once a second
+    lx = p.X; ly = p.Y;
+    SetWindowPos(Handle, (IntPtr)(-1), p.X - D / 2, p.Y - D / 2, D, D, 0x0010 | 0x0040);
+  }
+  [STAThread] public static void Main() {
+    bool first; System.Threading.Mutex mx = new System.Threading.Mutex(true, "0mile-cursor", out first); if (!first) return;
+    try { if (!SetProcessDpiAwarenessContext((IntPtr)(-4))) SetProcessDPIAware(); } catch { try { SetProcessDPIAware(); } catch { } }
+    Application.Run(new ZmCursor()); GC.KeepAlive(mx);
+  }
+}
+'@
+  $curOk = $false
+  try {
+    Get-Process -Name '0mile-cursor' -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep -Milliseconds 300
+    Remove-Item $curExe -Force -ErrorAction SilentlyContinue
+    Add-Type -TypeDefinition $curSrc -OutputAssembly $curExe -OutputType WindowsApplication -ReferencedAssemblies 'System.Windows.Forms', 'System.Drawing' -ErrorAction Stop
+    $curOk = Test-Path $curExe
+    if ($curOk -and -not (Test-Path (Join-Path $dir 'cursor.off'))) { Start-Process -FilePath $curExe }
+  } catch { $curOk = $false }
   Write-Launchers
 
   # ---- shared: find windows, put Claude on the left half and 0mile on the right half ----
@@ -207,6 +251,8 @@ public class GmHotkey {
 }
 "@
 Use-Cs 'gmhotkey' $hkSrc
+# cursor point over every program (turned off from the 0mile page -> cursor.off)
+try { $ce = Join-Path $PSScriptRoot '0mile-cursor.exe'; if ((Test-Path $ce) -and -not (Test-Path (Join-Path $PSScriptRoot 'cursor.off'))) { Start-Process -FilePath $ce } } catch {}
 # MOD_SHIFT 0x4 + MOD_WIN 0x8 + MOD_NOREPEAT 0x4000, 'D' = 0x44
 # id 1: Win+Shift+D (MOD_SHIFT 0x4 + MOD_WIN 0x8 + MOD_NOREPEAT 0x4000)   id 2: Win+D (MOD_WIN + MOD_NOREPEAT)   'D' = 0x44
 # Win+D belongs to Windows ("show desktop") until Explorer is told to give it up (DisabledHotkeys) and restarted,
@@ -509,7 +555,13 @@ while ($listener.IsListening) {
     elseif ($req.Headers['Origin'] -ne $Allowed) { $res.StatusCode = 403 }   # only the 0mile site may ask
     else {
       $path = $req.Url.AbsolutePath
-      if ($path -eq '/ping') { Send-Json $res @{ ok = $true; v = 2 } }
+      if ($path -eq '/ping') { Send-Json $res @{ ok = $true; v = 3; cur = [bool](Get-Process -Name '0mile-cursor' -ErrorAction SilentlyContinue) } }
+      elseif ($path -eq '/cursor') {
+        $ce = Join-Path $PSScriptRoot '0mile-cursor.exe'; $coff = Join-Path $PSScriptRoot 'cursor.off'
+        if ((Get-Param $req 'on') -eq '0') { [IO.File]::WriteAllText($coff, '1'); Get-Process -Name '0mile-cursor' -ErrorAction SilentlyContinue | Stop-Process -Force }
+        elseif (Test-Path $ce) { Remove-Item $coff -ErrorAction SilentlyContinue; Start-Process -FilePath $ce }
+        Send-Json $res @{ ok = $true }
+      }
       elseif ($path -eq '/app') {
         # open a web address as an app window (no tabs, no address bar). https only, plain characters only.
         $u = Get-Param $req 'u'
@@ -595,6 +647,7 @@ if ($name -eq 'split') { Invoke-GmSplit } else { Invoke-GmUnsplit }
   elseif ($vbsOk) { Write-Host '  [참고] 창 없는 시작 프로그램을 이 PC 에서 쓸 수 없어 VBScript 숨김 방식으로 실행합니다.' -ForegroundColor Yellow }
   else { Write-Host '  [참고] 이 PC 는 두 방식이 모두 막혀 있어, 실행할 때 파워쉘 창이 잠깐 보일 수 있습니다.' -ForegroundColor Yellow }
   Start-Sleep -Seconds 2
+  if ($curOk) { Write-Host '  [완료] 커서 포인트가 클로드를 포함한 모든 프로그램 위에서 보입니다. (끄기: 0mile 설명서의 「커서 포인트 끄기」)' -ForegroundColor Green } else { Write-Host '  [참고] 모든 프로그램 위 커서 포인트는 이 PC 에서 만들지 못했습니다. 0mile 화면 안에서만 보입니다.' -ForegroundColor Yellow }
   Write-Host '  [완료] kwonyujin 폴더의 바로가기는 브라우저 탭이 아니라 앱 창으로 열립니다.' -ForegroundColor Green
   if (Test-Helper 'search.ps1') { Write-Host '  [완료] 파일 찾기 도우미: 모든 드라이브를 동시에 찾고, 파일 이름을 기억해 두 번째부터는 바로 찾습니다.' -ForegroundColor Green }
   Write-Host '  참고: 전체 화면을 켜면 작업 표시줄이 자동 숨김으로 바뀌고, 끄면 원래대로 돌아옵니다.'

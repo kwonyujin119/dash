@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app">0mile 위젯</string>
+  <string name="widget">SAIL:41 오늘 일정</string>
+  <string name="loading">불러오는 중…</string>
+</resources>
