@@ -36,9 +36,8 @@ try {
 ' 0mile: starts the Win+Shift+D listener with no window.
 Dim d
 d = CreateObject("Scripting.FileSystemObject").GetParentFolderName(WScript.ScriptFullName)
-CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -File """ & d & "\hotkey.ps1""", 0, False
+CreateObject("WScript.Shell").Run "__HL__powershell.exe -NoProfile -ExecutionPolicy Bypass -File """ & d & "\hotkey.ps1""", 0, False
 '@
-  [IO.File]::WriteAllText((Join-Path $dir 'hotkey.vbs'), $hv, [Text.Encoding]::ASCII)
   $lv = @'
 ' 0mile: runs the zeromile:// launcher with no window. Only the five known names get through.
 Option Explicit
@@ -50,9 +49,21 @@ re.Pattern = "^zeromile:(//)?(mypc|kakao|split|unsplit|search)/?$"
 If Not re.Test(u) Then WScript.Quit
 Set m = re.Execute(u)
 d = CreateObject("Scripting.FileSystemObject").GetParentFolderName(WScript.ScriptFullName)
-CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -File """ & d & "\launch.ps1"" zeromile://" & m(0).SubMatches(1), 0, False
+CreateObject("WScript.Shell").Run "__HL__powershell.exe -NoProfile -ExecutionPolicy Bypass -File """ & d & "\launch.ps1"" zeromile://" & m(0).SubMatches(1), 0, False
 '@
-  [IO.File]::WriteAllText((Join-Path $dir 'launch.vbs'), $lv, [Text.Encoding]::ASCII)
+  # conhost --headless gives PowerShell no window at all (not even a flash). If it does not work on this PC we go back to the plain way below.
+  $conhost = "$env:SystemRoot\System32\conhost.exe"
+  $headless = Test-Path $conhost
+  $hlFile = Join-Path $dir 'headless.txt'
+  function Write-Launchers {
+    $pre = ''; if ($headless) { $pre = 'conhost.exe --headless ' }
+    [IO.File]::WriteAllText((Join-Path $dir 'hotkey.vbs'), $hv.Replace('__HL__', $pre), [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText((Join-Path $dir 'launch.vbs'), $lv.Replace('__HL__', $pre), [Text.Encoding]::ASCII)
+    if ($headless) { [IO.File]::WriteAllText($hlFile, '1', [Text.Encoding]::ASCII) } else { Remove-Item $hlFile -ErrorAction SilentlyContinue }
+  }
+  function Stop-Helper($name) { Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like "*0mile\$name*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force } }
+  function Test-Helper($name) { [bool](Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like "*0mile\$name*" }) }
+  Write-Launchers
 
   # ---- shared: find windows, put Claude on the left half and 0mile on the right half ----
   $gm = @'
@@ -147,7 +158,7 @@ function Invoke-GmUnsplit { [GmWin]::Unsplit((Get-GmSelf)) }
   $body = @'
 . (Join-Path $PSScriptRoot 'gm.ps1')
 # start the helper the 0mile page talks to (file search, "Windows connected" light). It quits by itself if one is already running.
-try { Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'search.ps1') + '"') -WindowStyle Hidden } catch {}
+try { if (Test-Path (Join-Path $PSScriptRoot 'headless.txt')) { Start-Process -FilePath "$env:SystemRoot\System32\conhost.exe" -ArgumentList '--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'search.ps1') + '"') -WindowStyle Hidden } else { Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'search.ps1') + '"') -WindowStyle Hidden } } catch {}
 Add-Type @"
 using System; using System.Runtime.InteropServices;
 public class GmHotkey {
@@ -183,17 +194,27 @@ while ([GmHotkey]::GetMessage([ref]$m, [IntPtr]::Zero, 0, 0) -gt 0) {
 '@
   $body = $body.Replace('__BROWSER__', $browser).Replace('__URL__', $url)
   [IO.File]::WriteAllText($script, $body, $utf8)
-  Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*0mile\hotkey.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+  Stop-Helper 'hotkey.ps1'
   $sh = New-Object -ComObject WScript.Shell
   $lnk = $sh.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) '0mile hotkey.lnk'))
   if ($vbsOk) { $lnk.TargetPath = $wscript; $lnk.Arguments = "`"$dir\hotkey.vbs`"" }
+  elseif ($headless) { $lnk.TargetPath = $conhost; $lnk.Arguments = "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$script`"" }
   else { $lnk.TargetPath = $psExe; $lnk.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`"" }
   $lnk.WindowStyle = 7
   $lnk.Description = '0mile - Win+Shift+D'
   $lnk.Save()
   Start-Process -FilePath $lnk.TargetPath -ArgumentList $lnk.Arguments -WindowStyle Hidden
   Start-Sleep -Seconds 7
-  $hotkeyOk = [bool](Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*0mile\hotkey.ps1*' })
+  $hotkeyOk = Test-Helper 'hotkey.ps1'
+  if (-not $hotkeyOk -and $headless) {
+    # the no-window way did not start on this PC: go back to the plain way
+    $headless = $false
+    Write-Launchers
+    if (-not $vbsOk) { $lnk.TargetPath = $psExe; $lnk.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`""; $lnk.Save() }
+    Start-Process -FilePath $lnk.TargetPath -ArgumentList $lnk.Arguments -WindowStyle Hidden
+    Start-Sleep -Seconds 7
+    $hotkeyOk = Test-Helper 'hotkey.ps1'
+  }
 
   # ---- 3) whole-computer search helper: http://localhost:41041 (answers the 0mile site only) ----
   $search = Join-Path $dir 'search.ps1'
@@ -210,15 +231,144 @@ $state.dirs  = [System.Collections.ArrayList]::Synchronized((New-Object System.C
 $state.files = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
 $state.hits  = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
 $state.shown = [hashtable]::Synchronized(@{})
+$state.seen  = [hashtable]::Synchronized(@{})
+# fast walker: compiled code, every drive at the same time, file names kept in memory (re-read when older than 10 minutes)
+$state.fast = $false
+$cs = @"
+using System;
+using System.IO;
+using System.Collections;
+using System.Collections.Generic;
+using System.Threading;
+public static class ZmWalk {
+  class Dr { public List<string> dirs = new List<string>(); public List<string[]> files = new List<string[]>(); public DateTime at; }
+  static readonly Dictionary<string, Dr> cache = new Dictionary<string, Dr>();
+  static readonly object G = new object();
+  static readonly char SEP = Path.DirectorySeparatorChar;
+  static readonly string[] skipTop = { "windows", "programdata", "\u0024recycle.bin", "system volume information", "\u0024windows.~bt", "\u0024winreagent", "recovery" };
+  static readonly string[] skipAny = { "appdata", "node_modules", ".git" };
+  const int CAPD = 300, CAPF = 500;
+  public static int FreshMinutes = 10;
+
+  static bool Alive(Hashtable st, int id) {
+    try { return (int)st["id"] == id && !(bool)st["stop"]; } catch { return false; }
+  }
+  static void Add(Hashtable st, int id, string listName, string tag, string full, int cap) {
+    lock (G) {
+      if (!Alive(st, id)) return;
+      ArrayList list = (ArrayList)st[listName];
+      if (list.Count >= cap) return;
+      string low = full.ToLowerInvariant();
+      Hashtable seen = (Hashtable)st["seen"];
+      if (seen.ContainsKey(tag + low)) return;
+      seen[tag + low] = 1;
+      ((Hashtable)st["shown"])[low] = 1;
+      string t = full.TrimEnd(SEP);
+      int i = t.LastIndexOf(SEP);
+      Hashtable h = new Hashtable();
+      h["n"] = i >= 0 ? t.Substring(i + 1) : t;
+      h["p"] = i >= 0 ? t.Substring(0, i) : "";
+      h["f"] = full; h["s"] = "";
+      list.Add(h);
+    }
+  }
+  static bool Full(Hashtable st) {
+    return ((ArrayList)st["dirs"]).Count >= CAPD && ((ArrayList)st["files"]).Count >= CAPF;
+  }
+  static string Join(string dir, string n) { return dir[dir.Length - 1] == SEP ? dir + n : dir + SEP + n; }
+  static void Count(Hashtable st, int id, int n) {
+    lock (G) { if (Alive(st, id)) st["scanned"] = (int)st["scanned"] + n; }
+  }
+
+  // q == null: only build the name list (warm-up). Returns true when the whole drive was read.
+  static bool Walk(string root, string q, Hashtable st, int id, Dr o) {
+    Stack<string> stack = new Stack<string>();
+    stack.Push(root);
+    while (stack.Count > 0) {
+      if (q != null && (!Alive(st, id) || Full(st))) return false;
+      string dir = stack.Pop();
+      FileSystemInfo[] es;
+      try { es = new DirectoryInfo(dir).GetFileSystemInfos(); } catch { continue; }
+      List<string> names = new List<string>();
+      foreach (FileSystemInfo e in es) {
+        string n; FileAttributes a;
+        try { n = e.Name; a = e.Attributes; } catch { continue; }
+        if ((a & FileAttributes.Directory) != 0) {
+          string low = n.ToLowerInvariant();
+          if (Array.IndexOf(skipAny, low) >= 0) continue;
+          if (dir == root && Array.IndexOf(skipTop, low) >= 0) continue;
+          if ((a & FileAttributes.ReparsePoint) != 0) continue;
+          string sub = Join(dir, n);
+          if (q != null && n.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0) Add(st, id, "dirs", "d|", sub, CAPD);
+          stack.Push(sub);
+        } else {
+          names.Add(n);
+          if (q != null && n.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0) Add(st, id, "files", "f|", Join(dir, n), CAPF);
+        }
+      }
+      o.dirs.Add(dir); o.files.Add(names.ToArray());
+      if (q != null) Count(st, id, es.Length);
+    }
+    return true;
+  }
+  static void FromCache(Dr c, string q, Hashtable st, int id) {
+    int n = 0;
+    for (int i = 0; i < c.dirs.Count; i++) {
+      if ((i & 1023) == 0 && (!Alive(st, id) || Full(st))) break;
+      string dir = c.dirs[i];
+      string t = dir.TrimEnd(SEP);
+      int k = t.LastIndexOf(SEP);
+      if (k >= 0 && t.IndexOf(q, k + 1, StringComparison.OrdinalIgnoreCase) >= 0) Add(st, id, "dirs", "d|", dir, CAPD);
+      string[] fs = c.files[i];
+      n += fs.Length + 1;
+      for (int j = 0; j < fs.Length; j++)
+        if (fs[j].IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0) Add(st, id, "files", "f|", Join(dir, fs[j]), CAPF);
+    }
+    Count(st, id, n);
+  }
+  static void One(string root, string q, Hashtable st, int id) {
+    Dr c = null;
+    lock (G) { cache.TryGetValue(root, out c); }
+    if (c != null && q != null) {
+      FromCache(c, q, st, id);                                             // instant answer from the remembered names
+      if ((DateTime.UtcNow - c.at).TotalMinutes < FreshMinutes) return;    // fresh enough: no need to read the disk again
+    }
+    Dr o = new Dr();
+    if (Walk(root, q, st, id, o)) { o.at = DateTime.UtcNow; lock (G) { cache[root] = o; } }
+  }
+  static List<string> Roots() {
+    List<string> r = new List<string>();
+    foreach (DriveInfo d in DriveInfo.GetDrives()) {
+      try { if (d.DriveType == DriveType.Fixed && d.IsReady) r.Add(d.RootDirectory.FullName); } catch { }
+    }
+    return r;
+  }
+  static void Each(List<string> roots, string q, Hashtable st, int id, bool wait, ThreadPriority pr) {
+    List<Thread> ts = new List<Thread>();
+    foreach (string r0 in roots) {
+      string root = r0;
+      Thread t = new Thread(delegate() { try { One(root, q, st, id); } catch { } });
+      t.IsBackground = true; t.Priority = pr; t.Start(); ts.Add(t);
+    }
+    if (wait) foreach (Thread t in ts) t.Join();
+  }
+  // every fixed drive at the same time; returns when all are finished or the search was replaced/stopped
+  public static void Run(Hashtable st, string q, int id) { Each(Roots(), q, st, id, true, ThreadPriority.BelowNormal); }
+  // read all names once in the background so the first search is already fast
+  public static void Warm() { Each(Roots(), null, null, 0, false, ThreadPriority.Lowest); }
+  public static void RunIn(string root, Hashtable st, string q, int id) { List<string> r = new List<string>(); r.Add(root); Each(r, q, st, id, true, ThreadPriority.Normal); }
+  public static void WarmIn(string root) { One(root, null, null, 0); }
+}
+"@
+try { Add-Type -TypeDefinition $cs; $state.fast = $true; [ZmWalk]::Warm() } catch {}
 
 $worker = {
   param($state, $q, $id)
-  $seen = @{}
-  function Add-Found($list, $full, $snip, $cap) {
+  function Add-Found($list, $tag, $full, $snip, $cap) {
     if ($state.id -ne $id -or $list.Count -ge $cap) { return }
-    $key = $list.GetHashCode().ToString() + '|' + $full.ToLowerInvariant()
-    if ($seen.ContainsKey($key)) { return }
-    $seen[$key] = 1
+    $key = $tag + $full.ToLowerInvariant()
+    if ($state.seen.ContainsKey($key)) { return }
+    $state.seen[$key] = 1
     $state.shown[$full.ToLowerInvariant()] = 1
     [void]$list.Add(@{ n = [IO.Path]::GetFileName($full.TrimEnd('\')); p = [IO.Path]::GetDirectoryName($full.TrimEnd('\')); f = $full; s = $snip })
   }
@@ -231,7 +381,7 @@ $worker = {
     $rs = $c.Execute("SELECT TOP 400 System.ItemPathDisplay, System.ItemType FROM SystemIndex WHERE SCOPE='file:' AND System.FileName LIKE '%$like%'")
     while (-not $rs.EOF) {
       $path = [string]$rs.Fields.Item(0).Value
-      if ($path) { if ([string]$rs.Fields.Item(1).Value -eq 'Directory') { Add-Found $state.dirs $path '' 300 } else { Add-Found $state.files $path '' 500 } }
+      if ($path) { if ([string]$rs.Fields.Item(1).Value -eq 'Directory') { Add-Found $state.dirs 'd|' $path '' 300 } else { Add-Found $state.files 'f|' $path '' 500 } }
       $rs.MoveNext()
     }
     $rs.Close()
@@ -243,7 +393,7 @@ $worker = {
         $i = $sum.IndexOf($q, [StringComparison]::OrdinalIgnoreCase)
         if ($i -ge 0) { $a = [Math]::Max(0, $i - 40); $sum = $sum.Substring($a, [Math]::Min($sum.Length - $a, 140)) }
         elseif ($sum.Length -gt 140) { $sum = $sum.Substring(0, 140) }
-        Add-Found $state.hits $path (($sum -replace '\s+', ' ').Trim()) 300
+        Add-Found $state.hits 'h|' $path (($sum -replace '\s+', ' ').Trim()) 300
       }
       $rs.MoveNext()
     }
@@ -252,7 +402,10 @@ $worker = {
   # 2) every fixed drive, every folder: names only
   $skipTop = @('windows', 'programdata', '$recycle.bin', 'system volume information', '$windows.~bt', '$winreagent', 'recovery')
   $skipAny = @('appdata', 'node_modules', '.git')
+  $fastDone = $false
+  if ($state.fast) { try { [ZmWalk]::Run($state, $q, $id); $fastDone = $true } catch {} }
   foreach ($d in [IO.DriveInfo]::GetDrives()) {
+    if ($fastDone) { break }
     if ($d.DriveType -ne [IO.DriveType]::Fixed -or -not $d.IsReady) { continue }
     $root = $d.RootDirectory.FullName
     $stack = New-Object System.Collections.Stack
@@ -269,13 +422,13 @@ $worker = {
         if ($dir -eq $root -and $skipTop -contains $low) { continue }
         try { if (([IO.File]::GetAttributes($sub) -band [IO.FileAttributes]::ReparsePoint) -ne 0) { continue } } catch { continue }
         $state.scanned = $state.scanned + 1
-        if ($n.IndexOf($q, [StringComparison]::OrdinalIgnoreCase) -ge 0) { Add-Found $state.dirs $sub '' 300 }
+        if ($n.IndexOf($q, [StringComparison]::OrdinalIgnoreCase) -ge 0) { Add-Found $state.dirs 'd|' $sub '' 300 }
         $stack.Push($sub)
       }
       try { $fs = [IO.Directory]::GetFiles($dir) } catch { continue }
       $state.scanned = $state.scanned + $fs.Length
       foreach ($f in $fs) {
-        if ([IO.Path]::GetFileName($f).IndexOf($q, [StringComparison]::OrdinalIgnoreCase) -ge 0) { Add-Found $state.files $f '' 500 }
+        if ([IO.Path]::GetFileName($f).IndexOf($q, [StringComparison]::OrdinalIgnoreCase) -ge 0) { Add-Found $state.files 'f|' $f '' 500 }
       }
     }
   }
@@ -318,7 +471,7 @@ while ($listener.IsListening) {
         if ($q.Length -lt 1 -or $q.Length -gt 60) { $res.StatusCode = 400 }
         else {
           $state.id = $state.id + 1; $state.q = $q; $state.done = $false; $state.stop = $false; $state.scanned = 0; $state.note = ''
-          $state.dirs.Clear(); $state.files.Clear(); $state.hits.Clear(); $state.shown.Clear()
+          $state.dirs.Clear(); $state.files.Clear(); $state.hits.Clear(); $state.shown.Clear(); $state.seen.Clear()
           $ps = [PowerShell]::Create()
           [void]$ps.AddScript($worker.ToString()).AddArgument($state).AddArgument($q).AddArgument($state.id)
           [void]$ps.BeginInvoke()
@@ -342,8 +495,9 @@ while ($listener.IsListening) {
 '@
   $sbody = $sbody.Replace('__ORIGIN__', ([Uri]$url).GetLeftPart([UriPartial]::Authority))
   [IO.File]::WriteAllText($search, $sbody, $utf8)
-  Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*0mile\search.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-  Start-Process -FilePath $psExe -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $search + '"') -WindowStyle Hidden   # start it now; from the next sign-in hotkey.ps1 starts it
+  Stop-Helper 'search.ps1'
+  if ($headless) { Start-Process -FilePath $conhost -ArgumentList '--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $search + '"') -WindowStyle Hidden }
+  else { Start-Process -FilePath $psExe -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $search + '"') -WindowStyle Hidden }   # start it now; from the next sign-in hotkey.ps1 starts it
 
   # ---- 2) zeromile:// -> split / unsplit / search helper / This PC / KakaoTalk (these only) ----
   $launch = Join-Path $dir 'launch.ps1'
@@ -351,7 +505,7 @@ while ($listener.IsListening) {
 param([string]$u)
 if ($u -match '^zeromile:(//)?(mypc|kakao|split|unsplit|search)/?$') { $name = $Matches[2] } else { exit }
 if ($name -eq 'search') {
-  Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'search.ps1') + '"') -WindowStyle Hidden
+  if (Test-Path (Join-Path $PSScriptRoot 'headless.txt')) { Start-Process -FilePath "$env:SystemRoot\System32\conhost.exe" -ArgumentList '--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'search.ps1') + '"') -WindowStyle Hidden } else { Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'search.ps1') + '"') -WindowStyle Hidden }
   exit
 }
 if ($name -eq 'mypc') { Start-Process explorer.exe 'shell:MyComputerFolder'; exit }
@@ -374,6 +528,7 @@ if ($name -eq 'split') { Invoke-GmSplit } else { Invoke-GmUnsplit }
   Set-ItemProperty -Path $key -Name '(default)' -Value 'URL:0mile'
   New-ItemProperty -Path $key -Name 'URL Protocol' -Value '' -PropertyType String -Force | Out-Null
   if ($vbsOk) { Set-ItemProperty -Path "$key\shell\open\command" -Name '(default)' -Value "`"$wscript`" `"$dir\launch.vbs`" `"%1`"" }
+  elseif ($headless) { Set-ItemProperty -Path "$key\shell\open\command" -Name '(default)' -Value "`"$conhost`" --headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$launch`" `"%1`"" }
   else { Set-ItemProperty -Path "$key\shell\open\command" -Name '(default)' -Value "`"$psExe`" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$launch`" `"%1`"" }
 
   Write-Host ''
@@ -386,7 +541,11 @@ if ($name -eq 'split') { Invoke-GmSplit } else { Invoke-GmUnsplit }
   Write-Host '  [완료] 0mile 의 전체 화면 켜기 · 내컴퓨터 · 카카오톡 · 컴퓨터 전체 파일 찾기가 연결됐습니다.' -ForegroundColor Green
   Write-Host ''
   Write-Host '  [완료] 윈도우 연결은 로그인하면 스스로 켜집니다(화면에 「윈도우 연결됨」).' -ForegroundColor Green
-  if ($vbsOk) { Write-Host '  [완료] 파워쉘 창이 보이지 않게 실행합니다.' -ForegroundColor Green } else { Write-Host '  [참고] 이 PC 는 VBScript 가 막혀 있어, 실행할 때 파워쉘 창이 잠깐 보일 수 있습니다.' -ForegroundColor Yellow }
+  if ($headless) { Write-Host '  [완료] 파워쉘 창 없이 실행합니다 (창 없는 방식).' -ForegroundColor Green }
+  elseif ($vbsOk) { Write-Host '  [참고] 창 없는 방식이 이 PC 에서 안 돼 숨김 방식으로 실행합니다. 파워쉘 창이 계속 보이면 이 줄을 알려 주세요.' -ForegroundColor Yellow }
+  else { Write-Host '  [참고] 이 PC 는 창 없는 방식과 VBScript 가 모두 막혀 있어, 실행할 때 파워쉘 창이 잠깐 보일 수 있습니다.' -ForegroundColor Yellow }
+  Start-Sleep -Seconds 2
+  if (Test-Helper 'search.ps1') { Write-Host '  [완료] 파일 찾기 도우미: 모든 드라이브를 동시에 찾고, 파일 이름을 기억해 두 번째부터는 바로 찾습니다.' -ForegroundColor Green }
   Write-Host '  참고: 전체 화면을 켜면 작업 표시줄이 자동 숨김으로 바뀌고, 끄면 원래대로 돌아옵니다.'
   Write-Host '  지우려면: 시작프로그램 폴더(Win+R -> shell:startup)의 [0mile hotkey] 를 지우고,'
   Write-Host '            레지스트리 HKEY_CURRENT_USER\Software\Classes\zeromile 을 지우세요.'
