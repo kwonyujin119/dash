@@ -128,7 +128,7 @@ body:not(.pin) #dockwrap:hover .dock,body:not(.pin) #dockwrap.open .dock{box-sha
 #dockwrap:hover,#dockwrap.open,body.pin #dockwrap{height:calc(var(--rows) * var(--rowH))}
 body.pin .bar{display:none}
 .ctl{flex:none;align-self:flex-start;height:var(--rowH);display:grid;grid-template-columns:repeat(6,22px);grid-template-rows:38px 38px;gap:6px;align-content:center}
-.ctl button{grid-column:span 2} .ctl button[data-c=plus],.ctl button[data-c=minus]{grid-column:span 3}
+.ctl button{grid-column:span 2}
 /* 접은 네비게이션: 아이콘 색 점 */
 .dots{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:6px;background:var(--side)}
 body.nd .dots{display:flex} body.nd .bar{display:none}
@@ -144,7 +144,7 @@ body.nd #dockwrap{height:var(--barH)!important} body.nd .dock{transform:translat
 .ctl button{border-radius:10px;background:var(--side2);color:#C5CCDA;font-size:14px;font-weight:700;display:grid;place-items:center}
 .ctl button:hover{background:#2A3449;color:#fff}
 .ctl button.on{background:var(--ac);color:#fff}
-.ctl button[data-c=plus],.ctl button[data-c=minus]{font-size:22px;font-weight:500}
+.ctl button[data-c=plus],.ctl button[data-c=minus],.ctl button[data-c=pos]{font-size:20px;font-weight:500}
 .slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border-radius:14px;font-size:14.5px;font-weight:600;color:#C5CCDA;min-width:0;margin:6px 2px}
 .slot span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
 .slot:hover{background:var(--side2);color:#fff}
@@ -224,6 +224,17 @@ body.phone .sumrow{flex-wrap:wrap} body.phone .lk{width:100%} body.phone .tabs{f
 .cpend{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:0 12px} .cpend:empty{display:none} .cpend span{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 6px 5px 10px;border-radius:10px;background:var(--wh);border:1px solid var(--ln);font-size:14px;max-width:260px;overflow:hidden;white-space:nowrap} .cpend svg{font-size:16px;color:var(--ac)} .cpend small{color:var(--mu)} .cpend button{width:22px;height:22px;border-radius:50%;background:var(--pn);font-size:15px;line-height:1}
 #imgv{position:absolute;inset:0;z-index:90;background:rgba(8,12,20,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px} #imgv img{max-width:100%;max-height:calc(100% - 70px);border-radius:10px;object-fit:contain} #imgv div{display:flex;align-items:center;gap:10px;color:#fff;font-size:15px}
 .chatw .csay{position:static;flex:none;margin:0;padding:10px 12px;border-top:1px solid var(--ln)}
+.hold{display:flex;align-items:center;gap:12px;flex:none;min-width:0} .hold:empty{display:none} .hold h1{margin:0;white-space:nowrap} .rng{font-size:18px;font-weight:600;color:var(--mu);white-space:nowrap} body.narrow .rng{font-size:15px} body.phone .top .rng{display:none}
+.sumrow .hold h1{font-size:24px} body.phone .lk{width:auto} body.phone .sumrow .hold{width:100%} body.phone #p-tabs{flex:1}
+body.sr:not(.phone) #stage{flex-direction:row-reverse}
+body.db #stage{padding-top:0;padding-bottom:var(--topH)} body.db #dockwrap{top:auto;bottom:0} body.db .dock{top:auto;bottom:0;transform:translateY(102%);border-bottom:0;border-top:1px solid #263047}
+body.db #dockwrap:hover .dock,body.db #dockwrap.open .dock,body.db.pin .dock{transform:none} body.db.nd .dock{transform:translateY(102%)!important} body.db:not(.dark) .dock{border-top-color:var(--ln)}
+body.db:not(.pin) #dockwrap:hover .dock,body.db:not(.pin) #dockwrap.open .dock{box-shadow:0 -18px 44px rgba(11,15,23,.35)}
+body.ck-mid .side>.clock{order:1} body.ck-mid .side>.mini{order:2} body.ck-mid .side>.mq{order:3} body.ck-mid .side>.sbot{order:4} body.ck-bot .side>.clock{order:1} body.ck-bot .side>.sbot{order:2} body.ck-mid .side>.clock,body.ck-bot .side>.clock{margin-top:12px}
+.sbot button.fold{font-size:13px;gap:5px;min-width:0;overflow:hidden} .sbot button.fold svg{font-size:17px;flex:none}
+.lyh{margin:22px 0 2px;font-size:17px} .lyh:first-child{margin-top:0} .lyh small{font-size:13.5px;font-weight:500;color:var(--mu);margin-left:8px} .lyr{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:10px} .lyr span{font-size:15.5px;font-weight:600;color:var(--ink2)} .lyr .seg button{font-size:14px;height:36px}
+.lym{list-style:none;margin:8px 0 12px;padding:0} .lym li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;font-size:16px} .lym li:nth-child(odd){background:var(--pn)} .lym li>svg{font-size:19px;color:var(--mu)} .lym li span{flex:1;font-weight:600} .lym .btn{width:38px;padding:0;justify-content:center}
+body.phone .lyr{grid-template-columns:1fr} body.phone .lyr .seg{flex-wrap:wrap} body.phone .lyr .seg button{flex:1 1 45%}
 .vin{animation:vin .18s ease-out} @keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .sk{display:grid;gap:10px} .sk i{display:block;height:58px;border-radius:12px;background:linear-gradient(100deg,var(--pn) 30%,var(--ln) 50%,var(--pn) 70%);background-size:300% 100%;animation:sk 1.2s linear infinite} .sk i:nth-child(n+4){opacity:.6} @keyframes sk{from{background-position:100% 0}to{background-position:0 0}}
 .empty{display:grid;justify-items:center;gap:12px;padding:64px 20px;color:var(--mu);text-align:center} .empty>svg{font-size:44px;opacity:.5} .empty b{font-size:17px;font-weight:600;color:var(--ink2)}
@@ -562,14 +573,15 @@ body.narrow #wnb span{display:none}
     <nav class="nav" id="nav"></nav>
     <div class="mini"><div class="mini-h"><button id="mp" aria-label="이전 달"></button><span id="mt"></span><button id="mn" aria-label="다음 달"></button></div><div class="mini-g" id="mg"></div></div>
     <div class="today mq" id="mq" aria-label="오늘 할 일"><div class="mq-t" id="tl"></div></div>
-    <div class="sbot"><button class="fold" id="thb" title="밝은 화면 / 어두운 화면"></button><button class="fold" id="fsb" title="전체 화면 켜기/끄기"></button><button class="fold" id="fold" title="메뉴 접기/펴기"></button></div>
+    <div class="sbot"><button class="fold" id="thb" title="밝은 화면 / 어두운 화면"></button><button class="fold" id="fsb" title="전체 화면 켜기/끄기"></button><button class="fold" id="lyb" title="화면 배치 (메뉴 · 아이콘 줄 · 시계 · 탭 위치, 메뉴 항목)"></button><button class="fold" id="fold" title="메뉴 접기/펴기"></button></div>
   </aside>
 
   <main class="main">
     <div class="top">
       <button class="btn sq" id="mb" aria-label="메뉴"></button>
-      <h1>SAIL:41<small id="range"></small></h1>
+      <div class="hold" id="h1L"><h1 id="p-title">SAIL:41</h1><span class="rng" id="range"></span></div>
       <span class="sp"></span>
+      <div class="hold" id="h1R"></div>
       <button class="btn sq" id="stf" title="상태 표시 접기/펴기" aria-label="상태 표시 접기/펴기"></button>
       <button class="btn" id="wnb" hidden></button>
       <button class="btn" id="dbb" title="공마일DB (PC 서버)"></button>
@@ -579,7 +591,7 @@ body.narrow #wnb span{display:none}
       <button class="btn sq" id="nw" aria-label="다음 주"></button>
       <button class="btn pri" id="add"></button>
     </div>
-    <div class="sumrow"><div class="sum" id="sum" aria-live="polite"></div><div class="lk" id="lk" aria-label="SAIL:41 바로 보기"></div></div>
+    <div class="sumrow"><div class="hold" id="h2L"></div><div class="sum" id="sum" aria-live="polite"></div><div class="hold" id="h2R"><div class="lk" id="p-tabs" aria-label="SAIL:41 탭"></div><div class="lk" id="lk" aria-label="41망"></div></div></div>
     <section class="hubv" id="hubv" aria-label="SAIL:41"></section>
     <section class="cal" aria-label="주간 업무표">
       <div class="dh" id="dh"></div>
@@ -763,8 +775,11 @@ $('#f-done').onclick=()=>{const o=S.ev.find(x=>x.id===cur.id), k=curD; shut(); i
 
 /* ── 좌측 메뉴 ── */
 const APPS={manual:['설명서','book','#2457D6'],notes:['메모장','note','#E0A21B'],calc:['계산기','calc','#3B4660'],shift:['교대근무달력','clock','#5B4BD6'],trash:['휴지통','trash','#7B8496'],
-  gallery:['갤러리','image','#0F9D6B'],files:['폴더','folder','#E0A21B'],kfolder:['kwonyujin 폴더','folder','#2457D6'],tools:['TOOL 폴더','folder','#5B4BD6'],sail:['SAIL:41 연동','link','#0C8A9E'],hub:['41망','chat','#0C8A9E'],find:['파일 찾기','search','#0C8A9E'],pcdb:['공마일DB','folder','#0F9D6B']};
-$('#nav').innerHTML=`<button class="on" title="SAIL:41 (업무표)">${ic('cal')}<span>SAIL:41</span></button>`+['sail','pcdb','manual','notes','calc','shift','trash'].map(k=>`<button data-app="${k}" title="${APPS[k][0]}">${ic(APPS[k][1])}<span>${APPS[k][0]}</span></button>`).join('');
+  gallery:['갤러리','image','#0F9D6B'],files:['폴더','folder','#E0A21B'],kfolder:['kwonyujin 폴더','folder','#2457D6'],tools:['TOOL 폴더','folder','#5B4BD6'],sail:['SAIL:41 연동','link','#0C8A9E'],hub:['41망','chat','#0C8A9E'],layout:['화면 배치','panel','#3B4660'],find:['파일 찾기','search','#0C8A9E'],pcdb:['공마일DB','folder','#0F9D6B']};
+const MENU0=['sail','pcdb','manual','notes','calc','shift','trash'], MENUX=['layout','calc','manual'];
+const menuKeys=()=>(Array.isArray(S.ui.menu)?S.ui.menu:MENU0).filter(k=>APPS[k]);
+function navDraw(){$('#nav').innerHTML=`<button class="on" title="SAIL:41 (업무표)">${ic('cal')}<span>SAIL:41</span></button>`+menuKeys().map(k=>`<button data-app="${k}" title="${APPS[k][0]}">${ic(APPS[k][1])}<span>${APPS[k][0]}</span></button>`).join(''); if(typeof gmPaint==='function') try{gmPaint()}catch(e){}}
+navDraw();
 $('#nav').onclick=e=>{const b=e.target.closest('[data-app]'); if(b) openApp(b.dataset.app)};
 $('#mp').innerHTML=ic('l'); $('#mn').innerHTML=ic('r');
 $('#mp').onclick=()=>{mm=new Date(mm.getFullYear(),mm.getMonth()-1,1);side()}; $('#mn').onclick=()=>{mm=new Date(mm.getFullYear(),mm.getMonth()+1,1);side()};
@@ -790,8 +805,13 @@ $('#mg').onclick=e=>{const b=e.target.closest('button'); if(b){wk=anchor(new Dat
   tl.addEventListener('click',e=>{if(Date.now()-mqSkip<350){e.stopImmediatePropagation(); e.preventDefault()}},true)}
 $('#tl').onclick=e=>{const li=e.target.closest('[data-id]'); if(li) li.dataset.id.startsWith('sail:')?sailShow(+li.dataset.id.slice(5)):edit(S.ev.find(x=>x.id===li.dataset.id),ymd(new Date()))};
 const navMode=()=>document.body.classList.contains('phone')?'pin':S.ui.nav==='dots'?'dots':S.ui.nav===false?'auto':'pin';
-function ui(){const b=document.body, m=navMode(), ph=b.classList.contains('phone'); b.classList.toggle('col',!ph&&(!!S.ui.col||b.classList.contains('narrow'))); b.classList.toggle('pin',m==='pin'); b.classList.toggle('nd',m==='dots'); b.classList.toggle('spot-on',S.ui.spot!==false); b.style.setProperty('--rows',ph?1:Math.ceil(slotN()/10));$('#fold').innerHTML=ic('panel')+`<span>접기</span>`;b.classList.toggle('dark',!!S.ui.dark);b.classList.toggle('fx',S.ui.fx!==false);b.classList.toggle('tight',!ph&&SH-(m==='pin'?Math.ceil(slotN()/10)*108:28)<930);$('#thb').innerHTML=ic(S.ui.dark?'sun':'moon')+`<span>${S.ui.dark?'라이트':'다크'}</span>`;$('#fsb').innerHTML=ic('full')+`<span>${fsOn()?'전체 끄기':'전체 화면'}</span>`;for(const [c,k] of [['pin','pin'],['unpin','auto'],['fold','dots']]) document.querySelectorAll(`.ctl [data-c=${c}]`).forEach(x=>x.classList.toggle('on',m===k))}
-$('#fold').onclick=()=>{S.ui.col=!S.ui.col;save();ui()};
+/* 화면 배치: 메뉴 왼쪽/오른쪽, 아이콘 줄 위/아래, 시계 자리, 머리 줄 조각(제목 · 날짜 · 탭 · 41망) 자리, 메뉴 항목 */
+const POS0={title:'1L',date:'1L',tabs:'2R',chat:'2R'}, POSN={title:'제목 SAIL:41',date:'날짜',tabs:'S · A · IL 탭',chat:'41망 단추'}, POSEL={title:'#p-title',date:'#range',tabs:'#p-tabs',chat:'#lk'};
+const posOf=k=>/^[12][LR]$/.test((S.ui.pos||{})[k])?S.ui.pos[k]:POS0[k];
+function layoutApply(){const b=document.body; b.classList.toggle('sr',S.ui.side==='R'); b.classList.toggle('db',S.ui.dock==='B'); b.classList.toggle('ck-mid',S.ui.clock==='mid'); b.classList.toggle('ck-bot',S.ui.clock==='bot');
+  for(const k of ['title','date','tabs','chat']){const el=$(POSEL[k]), h=$('#h'+posOf(k)); if(el&&h) h.appendChild(el)}}
+function ui(){const b=document.body, m=navMode(), ph=b.classList.contains('phone'); b.classList.toggle('col',!ph&&(!!S.ui.col||b.classList.contains('narrow'))); b.classList.toggle('pin',m==='pin'); b.classList.toggle('nd',m==='dots'); b.classList.toggle('spot-on',S.ui.spot!==false); b.style.setProperty('--rows',ph?1:Math.ceil(slotN()/10));$('#fold').innerHTML=ic('panel')+`<span>접기</span>`;$('#lyb').innerHTML=ic('menu')+`<span>배치</span>`;b.classList.toggle('dark',!!S.ui.dark);b.classList.toggle('fx',S.ui.fx!==false);b.classList.toggle('tight',!ph&&SH-(m==='pin'?Math.ceil(slotN()/10)*108:28)<930);$('#thb').innerHTML=ic(S.ui.dark?'sun':'moon')+`<span>${S.ui.dark?'라이트':'다크'}</span>`;$('#fsb').innerHTML=ic('full')+`<span>${fsOn()?'전체 끄기':'전체 화면'}</span>`;for(const [c,k] of [['pin','pin'],['unpin','auto'],['fold','dots']]) document.querySelectorAll(`.ctl [data-c=${c}]`).forEach(x=>x.classList.toggle('on',m===k))}
+$('#fold').onclick=()=>{S.ui.col=!S.ui.col;save();ui()}; $('#lyb').onclick=()=>{document.body.classList.remove('drawer'); openApp('layout')};
 $('#thb').onclick=()=>{document.body.classList.add('theming'); S.ui.dark=!S.ui.dark; save(); ui(); setTimeout(()=>document.body.classList.remove('theming'),400)};
 
 /* ── 아이콘 20개 ── */
@@ -822,7 +842,7 @@ function slotIcon(i){const c=S.slots[i], k='s'+i, m=(S.ico||{})[k]; if(m&&m.u===
 const dockDraw=()=>{S.slots=S.slots||{}; $('#dock').innerHTML='<div class="slots">'+[...Array(slotN())].map((_,i)=>{const d=DOCK[i], c=S.slots[i]; if(d) return `<button class="slot ${d[5]&&!S.ui.helper?'off':''}" data-i="${i}" style="--c:${d[2]}" title="${d[0]}">${d[6]?`<i class="im"><img src="${d[6]}" alt=""></i>`:`<i${d[4]?` style="color:${d[4]}"`:''}>${ic(d[1])}</i>`}<span>${d[0]}</span></button>`;
     if(c){const im=slotIcon(i); return `<button class="slot cus" data-s="${i}" style="--c:${esc(c.c)}" title="${esc(c.n)} · 고치려면 오른쪽 단추(폰은 길게 누르기)"><i${im?' style="background:#fff;box-shadow:inset 0 0 0 1px var(--ln)"':''}>${im?`<img src="${esc(im)}" alt="">`:esc([...c.n][0]||'·')}</i><span>${esc(c.n)}</span></button>`}
     return `<button class="slot add" data-n="${i+1}" aria-label="빈 칸 ${i+1} 채우기" title="눌러서 채우기"><i>${ic('plus')}</i><span>${i+1}</span></button>`}).join('')+
-  `</div><div class="ctl"><button data-c="plus" title="빈 칸 5개 더하기" aria-label="빈 칸 5개 더하기">+</button><button data-c="minus" title="빈 칸 5개 빼기" aria-label="빈 칸 5개 빼기">−</button><button data-c="pin" title="항상 보이기">고정</button><button data-c="unpin" title="마우스를 올릴 때만 보이기">해제</button><button data-c="fold" title="색 점으로 접기">접기</button></div>`;
+  `</div><div class="ctl"><button data-c="pos" title="아이콘 줄을 위 ↔ 아래로 옮기기" aria-label="아이콘 줄 위치 바꾸기">↕</button><button data-c="plus" title="빈 칸 5개 더하기" aria-label="빈 칸 5개 더하기">+</button><button data-c="minus" title="빈 칸 5개 빼기" aria-label="빈 칸 5개 빼기">−</button><button data-c="pin" title="항상 보이기">고정</button><button data-c="unpin" title="마우스를 올릴 때만 보이기">해제</button><button data-c="fold" title="색 점으로 접기">접기</button></div>`;
   $('#dots').innerHTML=[...Array(slotN())].map((_,i)=>{const d=DOCK[i], c=S.slots[i]; return d?`<button class="dot ${d[5]&&!S.ui.helper?'off':''}" data-i="${i}" style="--c:${d[2]}" aria-label="${d[0]}"></button>`:c?`<button class="dot" data-s="${i}" style="--c:${esc(c.c)}" aria-label="${esc(c.n)}"></button>`:`<button class="dot add" data-n="${i+1}" title="빈 칸 ${i+1}" aria-label="빈 칸 ${i+1}"></button>`}).join('')+`<button class="dx" data-c="pin" title="아이콘 줄 펼치기">펼치기</button>`; ui()};
 function slotEdit(i){const c=S.slots[i]||{n:'',u:'https://',c:SLC[i%SLC.length]};
   $('#ivb').innerHTML=`<form id="sl-f" autocomplete="off"><span class="tagp">${i+1}번 칸</span><h2>${S.slots[i]?'아이콘 고치기':'아이콘 만들기'}</h2>
@@ -840,12 +860,13 @@ dockDraw();
   $('#dots').addEventListener('pointerover',e=>{const d=e.target.closest('.dot'); if(!d) return off(); if(d===cur) return; cur=d;
     const k=d.dataset.i!=null?`[data-i="${d.dataset.i}"]`:d.dataset.s!=null?`[data-s="${d.dataset.s}"]`:`[data-n="${d.dataset.n}"]`, s=$('#dock .slot'+k); if(!s) return off();
     tip.innerHTML=`<div class="${s.className}" style="${s.getAttribute('style')||''}">${s.innerHTML}</div>`; tip.classList.remove('on'); void tip.offsetWidth; tip.classList.add('on');
-    const sr=stage.getBoundingClientRect(), r=d.getBoundingClientRect(); tip.style.left=Math.max(6,Math.min(SW-tip.offsetWidth-6,((r.left+r.right)/2-sr.left)/K-tip.offsetWidth/2))+'px'; tip.style.top=((r.bottom-sr.top)/K+8)+'px'});
+    const sr=stage.getBoundingClientRect(), r=d.getBoundingClientRect(); tip.style.left=Math.max(6,Math.min(SW-tip.offsetWidth-6,((r.left+r.right)/2-sr.left)/K-tip.offsetWidth/2))+'px'; tip.style.top=(document.body.classList.contains('db')?(r.top-sr.top)/K-tip.offsetHeight-8:(r.bottom-sr.top)/K+8)+'px'});
   $('#dots').addEventListener('pointerleave',off); $('#dots').addEventListener('pointerdown',off); addEventListener('pointermove',e=>{if(cur&&!(e.target.closest&&e.target.closest('#dots .dot'))) off()},{passive:true}); addEventListener('blur',off)}
 $('#dock').onclick=$('#dots').onclick=e=>{const b=e.target.closest('button'); if(!b) return; const c=b.dataset.c;
   if(c==='plus'){if(slotN()>=30) return toast('30칸까지 만들 수 있습니다'); S.ui.slots=slotN()+5; save(); return dockDraw()}
   if(c==='minus'){if(slotN()<=10) return toast('기본 10칸은 뺄 수 없습니다'); if(Object.keys(S.slots||{}).some(k=>+k>=slotN()-5)) return toast('채운 칸이 있어 뺄 수 없습니다. 먼저 그 칸을 비우세요'); S.ui.slots=slotN()-5; save(); return dockDraw()}
   if(b.dataset.s){const cs=S.slots[b.dataset.s]; if(cs) ext(cs.u); return}
+  if(c==='pos'){S.ui.dock=S.ui.dock==='B'?'T':'B'; save(); layoutApply(); refresh(); $('#dockwrap').classList.remove('open'); return toast(S.ui.dock==='B'?'아이콘 줄을 아래로 옮겼습니다':'아이콘 줄을 위로 옮겼습니다')}
   if(c==='pin'||c==='unpin'||c==='fold'){S.ui.nav=c==='pin'?true:c==='unpin'?false:'dots'; save(); ui(); $('#dockwrap').classList.remove('open'); return}
   if(b.dataset.i){const a=DOCK[b.dataset.i][3]; typeof a==='string'?openApp(a):a()} else if(b.dataset.n) slotEdit(+b.dataset.n-1)};
 $('#bar').onclick=()=>$('#dockwrap').classList.toggle('open');
@@ -869,7 +890,7 @@ async function addFiles(list,f){let n=0;
 addEventListener('dragover',e=>e.preventDefault()); addEventListener('drop',e=>e.preventDefault());
 
 /* ── 창 ── */
-const WIN={manual:[720,620],notes:[900,580],calc:[360,540],trash:[760,540],shift:[760,860],gallery:[900,640],files:[960,580],kfolder:[880,330],tools:[560,290],sail:[760,640],hub:[600,860],find:[900,720],pcdb:[760,660]};
+const WIN={manual:[720,620],notes:[900,580],calc:[360,540],trash:[760,540],shift:[760,860],gallery:[900,640],files:[960,580],kfolder:[880,330],tools:[560,290],sail:[760,640],hub:[600,860],layout:[640,820],find:[900,720],pcdb:[760,660]};
 let z=20, selF='f0', selN=null, selFF='dl', selG=null, selAlb='', selMode=false, galSkip=0, shM=new Date(); const selP=new Set();
 function openApp(k){let w=$('#w-'+k);
   if(!w){w=document.createElement('section');w.className='win';w.id='w-'+k;const[W,H]=WIN[k],n=document.querySelectorAll('.win').length;
@@ -934,6 +955,16 @@ const RENDER={
     const col=(g,title,icon,cap)=>`<section class="fcol"><h3>${ic(icon)}${title} <small>${R[g].length}${R[g].length>=cap?'건 이상':'건'}</small></h3>${R[g].length?`<ul class="rows fr">${R[g].map((x,k)=>`<li data-a="open" data-g="${g}" data-k="${k}" style="cursor:pointer" title="${esc(x.full||x.path)}">${ic(icon)}<span class="t">${mk(x.name)}<small>${esc(x.path)}</small>${x.snip?`<em>${mk(x.snip)}</em>`:''}</span></li>`).join('')}</ul>`:`<div class="no">${FIND.busy?'찾는 중…':FIND.q?'없음':''}</div>`}</section>`;
     $('#f3').innerHTML=col('dirs','찾은 폴더','folder',300)+col('files','찾은 파일','file',500)+col('hits','파일 속 내용','note',300)},
   hub:b=>hubRender(b,'chat'),
+  layout:b=>{const seg=(k,cur,opts)=>`<div class="seg" style="margin:6px 0 0">${opts.map(([v,l])=>`<button data-k="${k}" data-v="${v}" class="${cur===v?'on':''}">${l}</button>`).join('')}</div>`, mk=menuKeys(), rest=Object.keys(APPS).filter(k=>!mk.includes(k)&&k!=='layout');
+    b.innerHTML=`<h3 class="lyh">메뉴 위치</h3>${seg('side',S.ui.side==='R'?'R':'L',[['L','왼쪽'],['R','오른쪽']])}
+      <h3 class="lyh">아이콘 줄 위치</h3>${seg('dock',S.ui.dock==='B'?'B':'T',[['T','위'],['B','아래']])}
+      <h3 class="lyh">시계 위치 (메뉴 안)</h3>${seg('clock',S.ui.clock==='mid'||S.ui.clock==='bot'?S.ui.clock:'top',[['top','맨 위'],['mid','메뉴 항목 아래'],['bot','맨 아래']])}
+      <h3 class="lyh">머리 줄 배치 <small>윗줄 = 제목이 있는 줄 · 아랫줄 = 「오늘 N건」이 있는 줄</small></h3>
+      ${['title','date','tabs','chat'].map(k=>`<div class="lyr"><span>${POSN[k]}</span>${seg('pos:'+k,posOf(k),[['1L','윗줄 왼쪽'],['1R','윗줄 오른쪽'],['2L','아랫줄 왼쪽'],['2R','아랫줄 오른쪽']])}</div>`).join('')}
+      <h3 class="lyh">메뉴 항목 <small>SAIL:41 은 항상 맨 위</small></h3>
+      <ul class="lym">${mk.map((k,i)=>`<li>${ic(APPS[k][1])}<span>${APPS[k][0]}</span><button class="btn sm" data-mv="${i}" data-d="-1" ${i?'':'disabled'} aria-label="위로">↑</button><button class="btn sm" data-mv="${i}" data-d="1" ${i<mk.length-1?'':'disabled'} aria-label="아래로">↓</button><button class="btn sm dan" data-rm="${i}" aria-label="빼기">${ic('x')}</button></li>`).join('')||'<li style="color:var(--mu)">메뉴 항목이 없습니다</li>'}</ul>
+      ${rest.length?`<div class="fd-tb" style="flex-wrap:wrap;gap:6px"><span style="color:var(--mu);font-size:15px;width:100%">눌러서 메뉴에 넣기</span>${rest.map(k=>`<button class="btn sm" data-add="${k}">${ic('plus')}${APPS[k][0]}</button>`).join('')}</div>`:''}
+      <div class="fd-tb" style="margin-top:20px"><span class="sp"></span><button class="btn" data-reset="1">처음 배치로 되돌리기</button></div>`},
   sail:b=>{const me=SAIL.me, per=SAIL.items.filter(x=>x.k==='p'), sch=SAIL.items.filter(x=>x.k==='s'), t=ymd(new Date()), up=SAIL.items.filter(x=>x.d2>=t&&!x.done).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.s??-1)-(b.s??-1)).slice(0,8);
     b.innerHTML=(me?`<dl class="kv"><dt>연동 계정</dt><dd><b>${esc(me.name||me.id)}</b> (${esc(me.id)})</dd>
       <dt>상태</dt><dd>${SAIL.err?`<b style="color:var(--rd)">${esc(SAIL.err)}</b>`:SAIL.at?`${ago(SAIL.at)} 가져옴`:'가져오는 중…'}</dd>
@@ -1069,6 +1100,13 @@ const ACT={
     if(a==='open'){const u=URL.createObjectURL(o.blob), x=document.createElement('a'); x.href=u; x.target='_blank'; x.rel='noopener'; if(!/^(image\/|text\/plain|application\/pdf)/.test(o.type)) x.download=o.name; x.click(); setTimeout(()=>URL.revokeObjectURL(u),6e4); return}
     if(a==='mv'){o.f=b.dataset.to; o.at=Date.now()} else if(a==='del'){o.del=Date.now(); toast('휴지통으로 옮겼습니다')}
     fPut(o).catch(()=>toast('저장하지 못했습니다')); refresh()},
+  layout:e=>{const b=e.target.closest('button'); if(!b) return; let m=menuKeys().slice();
+    if(b.dataset.k){const k=b.dataset.k, v=b.dataset.v; if(k.startsWith('pos:')){S.ui.pos=Object.assign({},S.ui.pos,{[k.slice(4)]:v})} else S.ui[k]=v}
+    else if(b.dataset.mv){const i=+b.dataset.mv, j=i+ +b.dataset.d; if(j<0||j>=m.length) return; [m[i],m[j]]=[m[j],m[i]]; S.ui.menu=m}
+    else if(b.dataset.rm){m.splice(+b.dataset.rm,1); S.ui.menu=m}
+    else if(b.dataset.add){m.push(b.dataset.add); S.ui.menu=m}
+    else if(b.dataset.reset){if(!confirm('메뉴 · 아이콘 줄 · 시계 · 머리 줄 · 메뉴 항목을 처음 배치로 되돌릴까요?')) return; for(const k of ['side','dock','clock','pos','menu']) delete S.ui[k]}
+    else return; save(); layoutApply(); navDraw(); fit(); refresh()},
   hub:async e=>{const rm=e.target.closest('[data-room]'), b=e.target.closest('[data-a]'), tab=e.target.closest('#w-hub')?'chat':HUB.tab;
     if(rm){const id=rm.dataset.room; if(!hubCodes()[id]){const c=(prompt('이 톡방의 입장코드')||'').trim(); if(!c) return; try{await sailRpc('ictc_chat_join',{p_pin:hubPin(),p_room:id,p_code:c})}catch(x){return toast(/CHAT_CODE/.test(x.message)?'입장코드가 맞지 않습니다':sailMsg(x.message))} const m=lsj('gm0.sail.codes')||{}; m[id]=c; localStorage.setItem('gm0.sail.codes',JSON.stringify(m))} HUB.room=id; HUB.scroll=true; refresh(); return hubLoad(true,'chat')}
     if(!b) return; const a=b.dataset.a; if(a==='reload') return hubLoad(true,tab); if(a==='attach') return pick('',l=>chatAttach(l)); if(a==='unpend'){HUB.pend.splice(+b.dataset.i,1); return chatPend()} if(a==='img') return imgView(b.dataset.u,b.dataset.n); if(a==='edit') return hubEdit(HUB.tab,b.dataset.id); if(a==='del') return hubDel(HUB.tab,hubList(HUB.tab).find(x=>x.id===b.dataset.id)); if(a==='done') return hubDone(HUB.tab,hubList(HUB.tab).find(x=>x.id===b.dataset.id));
@@ -1316,7 +1354,7 @@ function tabGo(tab){if(tab===TAB) VM[tab]=VM[tab]==='cal'?'list':'cal'; TAB=tab;
 function keysShow(){const K=[['N','새 업무 · 일정'],['T','이번 주로'],['← →','이전 주 · 다음 주'],['1 2 3','Schedule · Attention · Individual Log (한 번 더 누르면 달력 ↔ 목록)'],['4','41망'],['/','내 컴퓨터 파일 찾기'],['Ctrl K','무엇이든 찾기 · 실행'],['Esc','창 닫기'],['?','이 표']];
   $('#ivb').innerHTML=`<span class="tagp">0mile</span><h2>단축키</h2><dl class="keys">${K.map(([k,d])=>`<dt>${k.split(' ').map(x=>`<kbd>${x}</kbd>`).join(' ')}</dt><dd>${d}</dd>`).join('')}</dl><div class="acts"><span class="sp"></span><button type="button" class="btn pri" id="iv-x">닫기</button></div>`;
   $('#iv').classList.add('on'); $('#iv-x').onclick=()=>$('#iv').classList.remove('on'); $('#iv-x').focus()}
-function lkPaint(){$('#lk').innerHTML=`<div class="tabs" role="tablist">${[['schedule','<i>S</i>chedule','일정표'],['tasks','<i>A</i>ttention','주요업무'],['personal','<i>I</i>ndividual <i>L</i>og','개인업무']].map(([k,en,ko])=>`<button role="tab" aria-selected="${k===TAB}" data-tab="${k}" class="${k===TAB?'on':''}" title="${ko} · 한 번 더 누르면 달력 ↔ 목록 · 단축키 ${['schedule','tasks','personal'].indexOf(k)+1}"><b>${en}</b><small>${ko}${k===TAB?`<em>${ic(VM[k]==='cal'?'cal':'menu')}${VM[k]==='cal'?'달력':'목록'}</em>`:''}</small></button>`).join('')}</div><button class="btn" data-hub="chat" title="41망 (채팅) · 단축키 4">${ic('chat')}41망</button><button class="btn sq kq" data-keys="1" title="단축키 보기 (?)" aria-label="단축키 보기">?</button>`}
+function lkPaint(){$('#p-tabs').innerHTML=`<div class="tabs" role="tablist">${[['schedule','<i>S</i>chedule','일정표'],['tasks','<i>A</i>ttention','주요업무'],['personal','<i>I</i>ndividual <i>L</i>og','개인업무']].map(([k,en,ko])=>`<button role="tab" aria-selected="${k===TAB}" data-tab="${k}" class="${k===TAB?'on':''}" title="${ko} · 한 번 더 누르면 달력 ↔ 목록 · 단축키 ${['schedule','tasks','personal'].indexOf(k)+1}"><b>${en}</b><small>${ko}${k===TAB?`<em>${ic(VM[k]==='cal'?'cal':'menu')}${VM[k]==='cal'?'달력':'목록'}</em>`:''}</small></button>`).join('')}</div>`; $('#lk').innerHTML=`<button class="btn" data-hub="chat" title="41망 (채팅) · 단축키 4">${ic('chat')}41망</button><button class="btn sq kq" data-keys="1" title="단축키 보기 (?)" aria-label="단축키 보기">?</button>`}
 const hubSkel=()=>HUB.err?`<div class="empty">${ic('link')}<b>${esc(HUB.err)}</b><button class="btn pri" data-a="reload">다시 시도</button></div>`:`<div class="sk" aria-label="불러오는 중">${'<i></i>'.repeat(6)}</div>`;
 const hubEmpty=(icon,msg,add)=>`<div class="empty">${ic(icon)}<b>${msg}</b>${add?`<button class="btn pri" data-a="add">${ic('plus')}${add}</button>`:''}</div>`;
 const hubStats=a=>`<div class="stats">${a.map(([n,l,c])=>`<span class="${c||''}"><b>${n}</b>${l}</span>`).join('')}</div>`;
@@ -1408,9 +1446,9 @@ async function hubForm(e){e.preventDefault(); const f=e.target, kind=f.dataset.f
     else{const nw={status:v.status||'예정',category:v.category||'기타',title:v.title,due:isD(v.due)?v.due:'',detail:v.detail||''}; if(HUB.tab==='tasks') nw.owner=v.owner||''; await hubSave(HUB.tab,old?{...old,...nw}:{id:uid(),owner:'',...nw,created:today,files:[]})}
     HUB.add=false; HUB.editId=''; if(document.activeElement) document.activeElement.blur(); toast('SAIL:41 에 저장했습니다'); await hubLoad(true,HUB.tab); sailSync()}
   catch(x){toast(hubErr(String(x.message||'')))} finally{if(btn){btn.disabled=false; if(kind==='hubsay') btn.textContent='올리기'}}}
-lkPaint(); if(VM[TAB]!=='cal') setTimeout(()=>mainView(TAB),0);
+layoutApply(); lkPaint(); if(VM[TAB]!=='cal') setTimeout(()=>mainView(TAB),0);
 $('#stf').innerHTML=ic('r'); $('#stf').onclick=()=>{S.ui.stc=!S.ui.stc; save(); document.body.classList.toggle('stc',!!S.ui.stc)}; document.body.classList.toggle('stc',!!S.ui.stc);
-$('#lk').onclick=e=>{const tb=e.target.closest('[data-tab]'), b=e.target.closest('[data-hub]'); if(e.target.closest('[data-keys]')) return keysShow(); if(tb) tabGo(tb.dataset.tab); else if(b) hubOpen(b.dataset.hub)};
+$('#p-tabs').onclick=$('#lk').onclick=e=>{const tb=e.target.closest('[data-tab]'), b=e.target.closest('[data-hub]'); if(e.target.closest('[data-keys]')) return keysShow(); if(tb) tabGo(tb.dataset.tab); else if(b) hubOpen(b.dataset.hub)};
 $('#nav').addEventListener('click',e=>{if(e.target.closest('button.on')&&MAINV!=='cal'){VM[TAB]='cal'; CALK=TAB; mainView('cal')}});
 setInterval(async()=>{if(document.hidden||!hubPin()) return; if($('#w-hub')) await hubLoad(true,'chat'); if(MAINV!=='cal'&&!HUB.add) await hubLoad(true,MAINV)},45000);
 $('#hubv').addEventListener('click',e=>ACT.hub(e)); $('#hubv').addEventListener('submit',hubForm);
