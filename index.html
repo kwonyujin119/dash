@@ -244,6 +244,17 @@ body.fx .day.td{background-color:color-mix(in srgb,var(--ac) 5%,transparent)} bo
 .side{overflow-y:auto;scrollbar-width:none} .side::-webkit-scrollbar{display:none}
 body.tight .mini{display:none}
 body.fx.phone .side{background:var(--side)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* 오늘 할 일: 한 줄 마퀴 */
+.today.mq{flex:none;height:42px;margin-top:10px;border-radius:12px;background:var(--side2);overflow:hidden;display:flex;align-items:center;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+.mq-t{display:flex;align-items:center;flex:none;white-space:nowrap;padding-left:14px}
+.mq-t.run{animation:mq 20s linear infinite} .today.mq:hover .mq-t{animation-play-state:paused}
+@keyframes mq{to{transform:translateX(-50%)}}
+.mq-c{display:flex;align-items:center}
+.mq-t button{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px 0 4px;font-size:15.5px;font-weight:600;color:var(--side-ink)}
+.mq-t button em{width:8px;height:8px;border-radius:50%;flex:none} .mq-t button time{color:var(--side-mu);font-size:14px;font-variant-numeric:tabular-nums}
+.mq-t button.dn span{text-decoration:line-through;color:var(--side-mu)} .mq-t button:hover span{text-decoration:underline}
+.mq-e{color:var(--side-mu);font-size:15px}
+.sbot{margin-top:auto!important;padding-top:8px}
 /* 디지털 시계 */
 .clock{flex:none;padding:2px 8px 16px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .clock div{display:flex;align-items:baseline;gap:6px}
@@ -478,7 +489,7 @@ body.narrow #wnb span{display:none}
     <div class="cap">메뉴</div>
     <nav class="nav" id="nav"></nav>
     <div class="mini"><div class="mini-h"><button id="mp" aria-label="이전 달"></button><span id="mt"></span><button id="mn" aria-label="다음 달"></button></div><div class="mini-g" id="mg"></div></div>
-    <div class="today"><div class="cap" style="margin-top:4px" id="tcap">오늘 할 일</div><ul id="tl"></ul></div>
+    <div class="today mq" id="mq" aria-label="오늘 할 일"><div class="mq-t" id="tl"></div></div>
     <div class="sbot"><button class="fold" id="thb" title="밝은 화면 / 어두운 화면"></button><button class="fold" id="fsb" title="전체 화면 켜기/끄기"></button><button class="fold" id="fold" title="메뉴 접기/펴기"></button></div>
   </aside>
 
@@ -677,8 +688,10 @@ function side(){
   $('#mg').innerHTML=DN.map(d=>`<i>${d}</i>`).join('')+[...Array(42)].map((_,i)=>{const d=addD(f,i),k=ymd(d);
     return `<button data-d="${k}" class="${d.getMonth()!==mm.getMonth()?'out ':''}${k===t?'td ':k>=w0&&k<=w1?'wk ':''}${has.has(k)||sailOn(k).length?'has':''}">${d.getDate()}</button>`}).join('');
   const list=evOn(t).concat(sailOn(t).map(sailEv)).sort((a,b)=>(a.s??-1)-(b.s??-1));
-  $('#tcap').textContent=list.length?`오늘 할 일 · ${list.filter(e=>e.done).length}/${list.length} 완료`:'오늘 할 일';
-  $('#tl').innerHTML=list.length?list.map(e=>`<li class="${e.done?'dn':''}" data-id="${e.id}" style="cursor:pointer"><em style="background:${(CAT[e.c]||CAT.work)[1]}"></em><time>${e.s==null?'종일':hm(e.s)}</time><span>${esc(e.t)}</span></li>`).join(''):'<li class="empty">오늘 잡힌 업무가 없습니다</li>';
+  // 오늘 할 일: 한 줄로 흘러가게(마퀴). 내용이 바뀔 때만 다시 그려 흐름이 끊기지 않게 한다
+  const it=list.map(e=>`<button class="${e.done?'dn':''}" data-id="${e.id}"><em style="background:${(CAT[e.c]||CAT.work)[1]}"></em><time>${e.s==null?'종일':hm(e.s)}</time><span>${esc(e.t)}</span></button>`).join(''), tl=$('#tl');
+  if(tl.dataset.h!==it){tl.dataset.h=it; tl.classList.toggle('run',!!list.length); tl.style.animationDuration=Math.max(14,list.reduce((n,e)=>n+String(e.t).length+8,0)*.42)+'s';
+    tl.innerHTML=list.length?it+`<span class="mq-c" aria-hidden="true">${it.replace(/data-id=/g,'tabindex="-1" data-id=')}</span>`:'<span class="mq-e">오늘 잡힌 업무가 없습니다</span>'}
 }
 $('#mg').onclick=e=>{const b=e.target.closest('button'); if(b){wk=anchor(new Date(b.dataset.d+'T00:00'));document.body.classList.remove('drawer');draw()}};
 $('#tl').onclick=e=>{const li=e.target.closest('[data-id]'); if(li) li.dataset.id.startsWith('sail:')?sailShow(+li.dataset.id.slice(5)):edit(S.ev.find(x=>x.id===li.dataset.id),ymd(new Date()))};
