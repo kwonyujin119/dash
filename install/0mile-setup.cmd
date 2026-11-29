@@ -23,6 +23,37 @@ try {
   $psExe = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
   $utf8 = New-Object Text.UTF8Encoding $true
 
+  # ---- can this PC run VBScript? (used to start PowerShell with no window at all) ----
+  $wscript = "$env:SystemRoot\System32\wscript.exe"
+  $vbsOk = $false
+  try {
+    $t = Join-Path $dir 'test.vbs'
+    [IO.File]::WriteAllText($t, 'WScript.Echo "ok"', [Text.Encoding]::ASCII)
+    $vbsOk = ((& "$env:SystemRoot\System32\cscript.exe" //nologo $t 2>$null) -join '') -match 'ok'
+    Remove-Item $t -ErrorAction SilentlyContinue
+  } catch {}
+  $hv = @'
+' 0mile: starts the Win+Shift+D listener with no window.
+Dim d
+d = CreateObject("Scripting.FileSystemObject").GetParentFolderName(WScript.ScriptFullName)
+CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -File """ & d & "\hotkey.ps1""", 0, False
+'@
+  [IO.File]::WriteAllText((Join-Path $dir 'hotkey.vbs'), $hv, [Text.Encoding]::ASCII)
+  $lv = @'
+' 0mile: runs the zeromile:// launcher with no window. Only the five known names get through.
+Option Explicit
+Dim re, u, m, d
+If WScript.Arguments.Count < 1 Then WScript.Quit
+u = WScript.Arguments(0)
+Set re = New RegExp
+re.Pattern = "^zeromile:(//)?(mypc|kakao|split|unsplit|search)/?$"
+If Not re.Test(u) Then WScript.Quit
+Set m = re.Execute(u)
+d = CreateObject("Scripting.FileSystemObject").GetParentFolderName(WScript.ScriptFullName)
+CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -File """ & d & "\launch.ps1"" zeromile://" & m(0).SubMatches(1), 0, False
+'@
+  [IO.File]::WriteAllText((Join-Path $dir 'launch.vbs'), $lv, [Text.Encoding]::ASCII)
+
   # ---- shared: find windows, put Claude on the left half and 0mile on the right half ----
   $gm = @'
 Add-Type @"
@@ -137,14 +168,14 @@ while ([GmHotkey]::GetMessage([ref]$m, [IntPtr]::Zero, 0, 0) -gt 0) {
   Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*0mile\hotkey.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
   $sh = New-Object -ComObject WScript.Shell
   $lnk = $sh.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) '0mile hotkey.lnk'))
-  $lnk.TargetPath = $psExe
-  $lnk.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`""
+  if ($vbsOk) { $lnk.TargetPath = $wscript; $lnk.Arguments = "`"$dir\hotkey.vbs`"" }
+  else { $lnk.TargetPath = $psExe; $lnk.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`"" }
   $lnk.WindowStyle = 7
   $lnk.Description = '0mile - Win+Shift+D'
   $lnk.Save()
-  $p = Start-Process -FilePath $psExe -ArgumentList $lnk.Arguments -WindowStyle Hidden -PassThru
-  Start-Sleep -Seconds 6
-  $hotkeyOk = -not $p.HasExited
+  Start-Process -FilePath $lnk.TargetPath -ArgumentList $lnk.Arguments -WindowStyle Hidden
+  Start-Sleep -Seconds 7
+  $hotkeyOk = [bool](Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*0mile\hotkey.ps1*' })
 
   # ---- 3) whole-computer search helper: http://localhost:41041 (answers the 0mile site only) ----
   $search = Join-Path $dir 'search.ps1'
@@ -324,13 +355,15 @@ if ($name -eq 'split') { Invoke-GmSplit } else { Invoke-GmUnsplit }
   New-Item -Path "$key\shell\open\command" -Force | Out-Null
   Set-ItemProperty -Path $key -Name '(default)' -Value 'URL:0mile'
   New-ItemProperty -Path $key -Name 'URL Protocol' -Value '' -PropertyType String -Force | Out-Null
-  Set-ItemProperty -Path "$key\shell\open\command" -Name '(default)' -Value "`"$psExe`" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$launch`" `"%1`""
+  if ($vbsOk) { Set-ItemProperty -Path "$key\shell\open\command" -Name '(default)' -Value "`"$wscript`" `"$dir\launch.vbs`" `"%1`"" }
+  else { Set-ItemProperty -Path "$key\shell\open\command" -Name '(default)' -Value "`"$psExe`" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$launch`" `"%1`"" }
 
   Write-Host ''
   if ($hotkeyOk) { Write-Host '  [완료] 윈도우 + Shift + D : 왼쪽에 클로드, 오른쪽에 0mile 이 열립니다.' -ForegroundColor Green }
   else { Write-Host '  [실패] 윈도우 + Shift + D 를 등록하지 못했습니다. 다른 프로그램이 이미 쓰고 있을 수 있습니다.' -ForegroundColor Yellow }
   Write-Host '  [완료] 0mile 의 전체 화면 켜기 · 내컴퓨터 · 카카오톡 · 컴퓨터 전체 파일 찾기가 연결됐습니다.' -ForegroundColor Green
   Write-Host ''
+  if ($vbsOk) { Write-Host '  [완료] 파워쉘 창이 보이지 않게 실행합니다.' -ForegroundColor Green } else { Write-Host '  [참고] 이 PC 는 VBScript 가 막혀 있어, 실행할 때 파워쉘 창이 잠깐 보일 수 있습니다.' -ForegroundColor Yellow }
   Write-Host '  참고: 전체 화면을 켜면 작업 표시줄이 자동 숨김으로 바뀌고, 끄면 원래대로 돌아옵니다.'
   Write-Host '  지우려면: 시작프로그램 폴더(Win+R -> shell:startup)의 [0mile hotkey] 를 지우고,'
   Write-Host '            레지스트리 HKEY_CURRENT_USER\Software\Classes\zeromile 을 지우세요.'

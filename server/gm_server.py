@@ -16,7 +16,7 @@ r"""
 import datetime, hashlib, json, os, re, secrets, shutil, sqlite3, sys, threading, time, urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-VERSION = '1.3'
+VERSION = '1.4'
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, 'data')
 CONF_PATH = os.path.join(DATA, 'config.json')
@@ -26,6 +26,7 @@ SESSION_DAYS = 180                    # 로그인 유지(쓸 때마다 연장)
 LOGIN_FAILS, LOGIN_WINDOW = 8, 600    # 10분에 8번 틀리면 잠금
 CODE_SALT = b'gongmile-pc-db'
 FAILS, FAILS_LOCK = {}, threading.Lock()
+NOWIN = 0x08000000 if os.name == 'nt' else 0   # CREATE_NO_WINDOW: 도우미 프로그램을 창 없이 실행
 
 
 def code_hash(code):
@@ -688,7 +689,7 @@ def curl_http(url, method='GET', headers=None, body=None, out_file=None, timeout
         args += ['-H', 'Content-Type: application/json', '--data-binary', '@' + tmp_body.name]
     args.append(url)
     try:
-        cp = subprocess.run(args, capture_output=True, timeout=timeout + 30)
+        cp = subprocess.run(args, capture_output=True, timeout=timeout + 30, creationflags=NOWIN)
         if cp.returncode != 0:
             raise RuntimeError('curl 실패: ' + cp.stderr.decode('utf-8', 'replace').strip()[:160])
         if out_file:
@@ -740,7 +741,7 @@ def ps_http(url, method='GET', headers=None, body=None, out_file=None, timeout=6
     ps.write('\n'.join(lines) + '\n')
     ps.close()
     try:
-        cp = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps.name], capture_output=True, timeout=timeout + 30)
+        cp = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps.name], capture_output=True, timeout=timeout + 30, creationflags=NOWIN)
         if cp.returncode != 0:
             raise RuntimeError('PowerShell 실패: ' + cp.stderr.decode('utf-8', 'replace').strip()[:160])
         os.replace(out_file + '.part', out_file)
@@ -1048,7 +1049,7 @@ def tunnel_loop(port):
     TUNNEL_STATE['msg'] = '공개 주소 만드는 중'
     while True:
         try:
-            p = subprocess.Popen([exe, 'tunnel', '--no-autoupdate', '--url', f'http://127.0.0.1:{port}'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
+            p = subprocess.Popen([exe, 'tunnel', '--no-autoupdate', '--url', f'http://127.0.0.1:{port}'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', creationflags=NOWIN)
             TUNNEL_PROC[0] = p
             for line in p.stdout:
                 m = re.search(r'https://(?!api\.)[a-z0-9\-]+\.trycloudflare\.com', line)
