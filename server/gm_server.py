@@ -16,7 +16,7 @@ r"""
 import datetime, hashlib, json, os, re, secrets, shutil, sqlite3, sys, threading, time, urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-VERSION = '1.2'
+VERSION = '1.3'
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, 'data')
 CONF_PATH = os.path.join(DATA, 'config.json')
@@ -504,7 +504,8 @@ class H(BaseHTTPRequestHandler):
             if path == '/':
                 return self.send(200, '공마일 서버 ' + VERSION + ' — 화면은 https://kwonyujin119.github.io/dash/ 에서 엽니다.', 'text/plain; charset=utf-8')
             if path == '/api/gm/ping':
-                return self.send(200, {'ok': True, 'app': 'gongmile', 'version': VERSION, 'sid': SID, 'auth': bool(self.auth())})
+                return self.send(200, {'ok': True, 'app': 'gongmile', 'version': VERSION, 'sid': SID, 'auth': bool(self.auth()),
+                                       'public': bool(TUNNEL_URL[0]), 'tunnel': TUNNEL_STATE['msg'], 'token': bool(CONF.get('github_token')), 'published': PUBLISH_STATE['msg']})   # 1.3: 밖에서 접속 상태(주소 자체는 넣지 않는다)
             if not path.startswith('/api/gm/'):
                 return self.err(404, '없는 주소입니다')
             u = self.auth()
