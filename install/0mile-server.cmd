@@ -634,6 +634,36 @@ cyBmaWxlIGFnYWluLg0KICAgIHBhdXNlDQogICAgZXhpdCAvYiAxDQogICkNCiAgZWNobyBbcmVzdGFy
 UkMlXikuIFN0YXJ0aW5nIGFnYWluIGluIDIwIHNlY29uZHMgLi4uIF4oJUZBSUxTJS81XikNCiAgdGltZW91dCAvdCAyMCAvbm9icmVhayA+bnVsDQogIGdv
 dG8gcnVuDQopDQpwYXVzZQ0K
 '@
+  $files['watch.vbs'] = @'
+JyAwbWlsZSBzZXJ2ZXIgd2F0Y2hkb2cuDQonIFJ1bnMgYXQgc2lnbi1pbiBhbmQgZXZlcnkgMTAgbWludXRlcyAoc2NoZWR1bGVkIHRhc2sgIjBtaWxlIHNl
+cnZlciB3YXRjaCIpLg0KJyBJZiB0aGUgc2VydmVyIGRvZXMgbm90IGFuc3dlciBvbiB0aGlzIFBDLCBpdCBzdGFydHMgc3RhcnQuYmF0IFdJVEhPVVQgYW55
+IHdpbmRvdy4NCicgU2VydmVyIG1lc3NhZ2VzIGdvIHRvIGRhdGFcc2VydmVyLmxvZy4gU3RvcCBpdCB3aXRoIHN0b3AuYmF0Lg0KT3B0aW9uIEV4cGxpY2l0
+DQpEaW0gc2gsIGZzbywgZGlyLCBvaywgaHR0cA0KU2V0IHNoID0gQ3JlYXRlT2JqZWN0KCJXU2NyaXB0LlNoZWxsIikNClNldCBmc28gPSBDcmVhdGVPYmpl
+Y3QoIlNjcmlwdGluZy5GaWxlU3lzdGVtT2JqZWN0IikNCmRpciA9IGZzby5HZXRQYXJlbnRGb2xkZXJOYW1lKFdTY3JpcHQuU2NyaXB0RnVsbE5hbWUpDQpv
+ayA9IEZhbHNlDQpPbiBFcnJvciBSZXN1bWUgTmV4dA0KU2V0IGh0dHAgPSBDcmVhdGVPYmplY3QoIk1TWE1MMi5TZXJ2ZXJYTUxIVFRQLjYuMCIpDQpodHRw
+LnNldFRpbWVvdXRzIDIwMDAsIDIwMDAsIDMwMDAsIDMwMDANCmh0dHAub3BlbiAiR0VUIiwgImh0dHA6Ly8xMjcuMC4wLjE6NDg0OS9hcGkvZ20vcGluZyIs
+IEZhbHNlDQpodHRwLnNlbmQNCklmIEVyci5OdW1iZXIgPSAwIFRoZW4NCiAgSWYgaHR0cC5zdGF0dXMgPSAyMDAgQW5kIEluU3RyKGh0dHAucmVzcG9uc2VU
+ZXh0LCAiZ29uZ21pbGUiKSA+IDAgVGhlbiBvayA9IFRydWUNCkVuZCBJZg0KRXJyLkNsZWFyDQpPbiBFcnJvciBHb1RvIDANCklmIE5vdCBvayBUaGVuDQog
+IElmIE5vdCBmc28uRm9sZGVyRXhpc3RzKGRpciAmICJcZGF0YSIpIFRoZW4gZnNvLkNyZWF0ZUZvbGRlciBkaXIgJiAiXGRhdGEiDQogIHNoLkN1cnJlbnRE
+aXJlY3RvcnkgPSBkaXINCiAgc2guUnVuICJjbWQgL2MgIiIiIiIgJiBkaXIgJiAiXHN0YXJ0LmJhdCIiID4gIiIiICYgZGlyICYgIlxkYXRhXHNlcnZlci5s
+b2ciIiAyPiYxIiIiLCAwLCBGYWxzZQ0KRW5kIElmDQo=
+'@
+  $files['stop.bat'] = @'
+QGVjaG8gb2ZmDQpyZW0gU3RvcHMgdGhlIGhpZGRlbiAwbWlsZSBzZXJ2ZXIgb24gdGhpcyBQQy4NCnJlbSBJdCBjb21lcyBiYWNrIGJ5IGl0c2VsZiB3aXRo
+aW4gMTAgbWludXRlcyBhbmQgYXQgdGhlIG5leHQgc2lnbi1pbiwgdW5sZXNzIHlvdSBhbnN3ZXIgWSBiZWxvdy4NCmNkIC9kICIlfmRwMCINCnNldCAiR01f
+RElSPSV+ZHAwIg0KcG93ZXJzaGVsbCAtTm9Qcm9maWxlIC1FeGVjdXRpb25Qb2xpY3kgQnlwYXNzIC1Db21tYW5kICIkZD0kZW52OkdNX0RJUi5UcmltRW5k
+KCdcJyk7IEdldC1DaW1JbnN0YW5jZSBXaW4zMl9Qcm9jZXNzIHwgV2hlcmUtT2JqZWN0IHsgJF8uUHJvY2Vzc0lkIC1uZSAkUElEIC1hbmQgJF8uTmFtZSAt
+bmUgJ3Bvd2Vyc2hlbGwuZXhlJyAtYW5kICRfLkNvbW1hbmRMaW5lIC1hbmQgKCAoJF8uTmFtZSAtZXEgJ2NtZC5leGUnIC1hbmQgJF8uQ29tbWFuZExpbmUu
+Q29udGFpbnMoJGQgKyAnXHN0YXJ0LmJhdCcpKSAtb3IgJF8uQ29tbWFuZExpbmUuQ29udGFpbnMoJ2dtX3NlcnZlci5weScpIC1vciAoJF8uTmFtZSAtbGlr
+ZSAnY2xvdWRmbGFyZWQqJyAtYW5kICRfLkNvbW1hbmRMaW5lLkNvbnRhaW5zKCcxMjcuMC4wLjE6NDg0OScpKSApIH0gfCBTb3J0LU9iamVjdCB7IGlmICgk
+Xy5OYW1lIC1lcSAnY21kLmV4ZScpIHsgMCB9IGVsc2UgeyAxIH0gfSB8IEZvckVhY2gtT2JqZWN0IHsgU3RvcC1Qcm9jZXNzIC1JZCAkXy5Qcm9jZXNzSWQg
+LUZvcmNlIC1FcnJvckFjdGlvbiBTaWxlbnRseUNvbnRpbnVlIH0iDQplY2hvLg0KZWNobyBUaGUgMG1pbGUgc2VydmVyIGlzIHN0b3BwZWQuDQplY2hvLg0K
+c2V0ICJBTlM9Ig0Kc2V0IC9wIEFOUz1BbHNvIHR1cm4gT0ZGIHRoZSBhdXRvbWF0aWMgcmVzdGFydCAoZXZlcnkgMTAgbWludXRlcyBhbmQgYXQgc2lnbi1p
+bik/IFkvTjogDQppZiAvaSAiJUFOUyUiPT0iWSIgKA0KICBzY2h0YXNrcyAvRGVsZXRlIC9UTiAiMG1pbGUgc2VydmVyIHdhdGNoIiAvRiA+bnVsIDI+bnVs
+DQogIGRlbCAiJUFQUERBVEElXE1pY3Jvc29mdFxXaW5kb3dzXFN0YXJ0IE1lbnVcUHJvZ3JhbXNcU3RhcnR1cFwwbWlsZSBzZXJ2ZXIubG5rIiA+bnVsIDI+
+bnVsDQogIGVjaG8gQXV0b21hdGljIHJlc3RhcnQgaXMgT0ZGLiBSdW4gMG1pbGUtc2VydmVyLmNtZCBhZ2FpbiB0byB0dXJuIGl0IGJhY2sgb24uDQopIGVs
+c2UgKA0KICBlY2hvIEl0IHdpbGwgc3RhcnQgYWdhaW4gYnkgaXRzZWxmIHdpdGhpbiAxMCBtaW51dGVzLg0KKQ0KcGF1c2UNCg==
+'@
   $files['set-code.bat'] = @'
 QGVjaG8gb2ZmDQpjaGNwIDY1MDAxID5udWwNCmNkIC9kICIlfmRwMCINCnRpdGxlIDBtaWxlIGFjY2VzcyBjb2RlDQpyZW0gU2V0cyB0aGUgYWNjZXNzIGNv
 ZGUgb2YgdGhlIDBtaWxlIFBDIHNlcnZlci4gU3RvcmVkIGluIGRhdGFcY29uZmlnLmpzb24gYXMgYSBoYXNoIG9ubHkuDQpzZXQgIlBZPSINCndoZXJlIHB5
@@ -667,20 +697,25 @@ ipQg7Jyg7KeEwrfslYTrpoQg7IKs7KeEIOyggOyepeyGjCDshJzrsoQodGVzdDMp7JmAIOqwmeyKteuL
 tCDrkKnri4jri6QuCgojIyDshKTsuZggKFBDIOyXkOyEnCDtlZwg67KIKQrqs7Xrp4jsnbwg7ZmU66m0IOKGkiDsmbzsqr0g66mU64m0IOOAjOqzteuniOyd
 vERC44CNIOKGkiDjgIxQQyDshJzrsoQg7ISk7LmYIO2MjOydvCDrsJvquLDjgI0oYGluc3RhbGwvMG1pbGUtc2VydmVyLmNtZGAp66W8IOuwm+yVhCDsi6Tt
 lontlanri4jri6QuCmBEOlxcMS4g6rO166eI7J28REJcXHNlcnZlcmAg7JeQIOyEnOuyhCDtjIzsnbzsnYQg7ZKA6rOgLCDshJzrsoTrpbwg7Lyc6rOgLCDs
-nIjrj4TsmrDrpbwg7LykIOuVjOuniOuLpCDsnpDrj5nsnLzroZwg7Iuc7J6R7ZWY6rKMIO2VqeuLiOuLpC4KCiMjIOygkeyGjey9lOuTnArsspjsnYwg7Lyk
-IOuVjCA47J6Q66asIOy9lOuTnOqwgCDshJzrsoQg7LC96rO8IGBkYXRhXFzsoJHsho3svZTrk5wudHh0YCDsl5Ag64KY7Ji164uI64ukLiDtj7Dqs7wgUEMg
-7J2YIOqzteuniOydvCDtmZTrqbTsl5Ag7ZWcIOuyiOyUqSDrhKPsirXri4jri6QuCuuwlOq+uOq4sDogYHNldC1jb2RlLmJhdGAKCiMjIO2PsOyXkOyEnCDs
-k7DquLAgKOuwluyXkOyEnOuPhCkK7ISc67KE6rCAIOy8nOyniCDrlYwg6rO16rCcIOyjvOyGjChgaHR0cHM6Ly/igKYudHJ5Y2xvdWRmbGFyZS5jb21gKeqw
-gCDsg4jroZwg66eM65Ok7Ja07KeR64uI64ukLgpgZ2l0aHViLXRva2VuLXNldHVwLmJhdGAg7Jy866GcIEdpdEh1YiDthqDtgbAoZGFzaCDsoIDsnqXshows
-IENvbnRlbnRzIOydveq4sMK37JOw6riwKeydhCDrhKPslrQg65GQ66m0IOyEnOuyhOqwgCDqt7gg7KO87IaM66W8IOyggOyepeyGjOydmCBgc2VydmVyLXVy
-bC5qc29uYCDsl5Ag7KCB6rOgLCDtj7DsnZgg6rO166eI7J28IO2ZlOuptOydtCDqt7jqsbgg7J297Ja0IOywvuyVhOyYteuLiOuLpC4K7Yag7YGw7J20IOyX
-huycvOuptCDshJzrsoQg7LC97JeQIOucrCDso7zshozrpbwg7Y+wIO2ZlOuptOydmCDjgIzshJzrsoQg7KO87IaMIOyngeygkSDrhKPquLDjgI3sl5Ag64Sj
-7Iq164uI64ukKOyEnOuyhOulvCDri6Tsi5wg7Lyc66m0IOuwlOuAneuLiOuLpCkuCgojIyDtj7TrjZQKYGBgCkQ6XFwxLiDqs7Xrp4jsnbxEQlxcCiAg6rCk
-65+s66asXFwgICAgICAgICAgICDqsKTrn6zrpqwg7IKs7KeECiAg7Y+0642UXFzri6TsmrTroZzrk5xcXCAg7Y+0642UXFzsnpHsl4XspJFcXCAg7Y+0642U
-XFzsoJXrpqxcXAogIOuplOuqqOyepVxcPOustuydjD5cXDzsoJzrqqk+LnR4dAogIO2ctOyngO2GtVxcICAgICAgICAgICAg7ZmU66m07JeQ7IScIO2ctOyn
-gO2GteycvOuhnCDrs7Trgrgg7YyM7J28CiAgc2VydmVyXFwgICAgICAgICAgICDshJzrsoQg7YyM7J286rO8IGRhdGFcXCjshKTsoJUgwrcg66qp66GdKQpg
-YGAK7ZmU66m07JeQ7IScIOuEo+qzoCDsmK7quLDqs6Ag7KeA7Jq0IOqyg+ydtCDsnbQg7Y+0642U7JeQIOq3uOuMgOuhnCDrsJjsmIHrkKnri4jri6QuIO2D
-kOyDieq4sOyXkOyEnCDsnbQg7Y+0642U7JeQIOyngeygkSDrhKPsnYAg7YyM7J287J2AIO2ZlOuptOyXkCDrgpjtg4Drgpjsp4Ag7JWK7Iq164uI64ukLgo=
+nIjrj4TsmrDrpbwg7LykIOuVjOuniOuLpCDsnpDrj5nsnLzroZwg7Iuc7J6R7ZWY6rKMIO2VqeuLiOuLpC4KCiMjIOywvSDsl4bsnbQg64+M6riwCuyEnOuy
+hOuKlCDssL0g7JeG7J20IOuSpOyXkOyEnCDrj5Xri4jri6QoYHdhdGNoLnZic2ApLgotIOyciOuPhOyasOyXkCDroZzqt7jsnbjtlZjrqbQg67CU66GcIOy8
+nOynkeuLiOuLpCjsi5zsnpHtlITroZzqt7jrnqjsnZggYDBtaWxlIHNlcnZlcmApLgotIDEw67aE66eI64ukIO2ZleyduO2VtOyEnCDsnZHri7XsnbQg7JeG
+7Jy866m0IOuLpOyLnCDsvK3ri4jri6Qo7JiI7JW9IOyekeyXhSBgMG1pbGUgc2VydmVyIHdhdGNoYCkuIOyemCDrj4zqs6Ag7J6I7Jy866m0IOqxtOuTnOum
+rOyngCDslYrsirXri4jri6QuCi0g6riw66GdOiBgZGF0YVxzZXJ2ZXIubG9nYCAvIOuBhOq4sDogYHN0b3AuYmF0YCAo7J6Q64+Z7Jy866GcIOuLpOyLnCDs
+vJzsp4DripQg6rKD6rmM7KeAIOuBhOugpOuptCDrrLzsnYzsl5AgWSkKCiMjIOygkeyGjey9lOuTnArsspjsnYwg7LykIOuVjCA47J6Q66asIOy9lOuTnOqw
+gCDshJzrsoQg7LC96rO8IGBkYXRhXFzsoJHsho3svZTrk5wudHh0YCDsl5Ag64KY7Ji164uI64ukLiDtj7Dqs7wgUEMg7J2YIOqzteuniOydvCDtmZTrqbTs
+l5Ag7ZWcIOuyiOyUqSDrhKPsirXri4jri6QuCuuwlOq+uOq4sDogYHNldC1jb2RlLmJhdGAKCiMjIO2PsOyXkOyEnCDsk7DquLAgKOuwluyXkOyEnOuPhCkK
+7ISc67KE6rCAIOy8nOyniCDrlYwg6rO16rCcIOyjvOyGjChgaHR0cHM6Ly/igKYudHJ5Y2xvdWRmbGFyZS5jb21gKeqwgCDsg4jroZwg66eM65Ok7Ja07KeR
+64uI64ukLgpgZ2l0aHViLXRva2VuLXNldHVwLmJhdGAg7Jy866GcIEdpdEh1YiDthqDtgbAoZGFzaCDsoIDsnqXshowsIENvbnRlbnRzIOydveq4sMK37JOw
+6riwKeydhCDrhKPslrQg65GQ66m0IOyEnOuyhOqwgCDqt7gg7KO87IaM66W8IOyggOyepeyGjOydmCBgc2VydmVyLXVybC5qc29uYCDsl5Ag7KCB6rOgLCDt
+j7DsnZgg6rO166eI7J28IO2ZlOuptOydtCDqt7jqsbgg7J297Ja0IOywvuyVhOyYteuLiOuLpC4K7Yag7YGw7J20IOyXhuycvOuptCBgZGF0YVx1cmwudHh0
+YCDsl5Ag7KCB7Z6MIOyjvOyGjOulvCDtj7Ag7ZmU66m07J2YIOOAjOyEnOuyhCDso7zshowg7KeB7KCRIOuEo+q4sOOAjeyXkCDrhKPsirXri4jri6Qo7ISc
+67KE66W8IOuLpOyLnCDsvJzrqbQg67CU64Cd64uI64ukKS4KCiMjIO2PtOuNlApgYGAKRDpcXDEuIOqzteuniOydvERCXFwKICDqsKTrn6zrpqxcXCAgICAg
+ICAgICAgIOqwpOufrOumrCDsgqzsp4QKICDtj7TrjZRcXOuLpOyatOuhnOuTnFxcICDtj7TrjZRcXOyekeyXheykkVxcICDtj7TrjZRcXOygleumrFxcCiAg
+66mU66qo7J6lXFw866y27J2MPlxcPOygnOuqqT4udHh0CiAg7Zy07KeA7Ya1XFwgICAgICAgICAgICDtmZTrqbTsl5DshJwg7Zy07KeA7Ya17Jy866GcIOuz
+tOuCuCDtjIzsnbwKICBzZXJ2ZXJcXCAgICAgICAgICAgIOyEnOuyhCDtjIzsnbzqs7wgZGF0YVxcKOyEpOyglSDCtyDrqqnroZ0pCmBgYArtmZTrqbTsl5Ds
+hJwg64Sj6rOgIOyYruq4sOqzoCDsp4DsmrQg6rKD7J20IOydtCDtj7TrjZTsl5Ag6re464yA66GcIOuwmOyYgeuQqeuLiOuLpC4g7YOQ7IOJ6riw7JeQ7ISc
+IOydtCDtj7TrjZTsl5Ag7KeB7KCRIOuEo+ydgCDtjIzsnbzsnYAg7ZmU66m07JeQIOuCmO2DgOuCmOyngCDslYrsirXri4jri6QuCg==
 '@
   $py = $null
   foreach ($c in @('py', 'python')) { if (Get-Command $c -ErrorAction SilentlyContinue) { $py = $c; break } }
@@ -690,26 +725,49 @@ kOyDieq4sOyXkOyEnCDsnbQg7Y+0642U7JeQIOyngeygkSDrhKPsnYAg7YyM7J287J2AIO2ZlOuptOyX
   New-Item -ItemType Directory -Force $srv | Out-Null
   foreach ($n in $files.Keys) { [IO.File]::WriteAllBytes((Join-Path $srv $n), [Convert]::FromBase64String(($files[$n] -replace '\s', ''))) }
 
-  # start with Windows (20 seconds after sign-in)
-  $startup = Join-Path ([Environment]::GetFolderPath('Startup')) '공마일 서버 자동시작.bat'
-  $bat = "@echo off`r`nrem 공마일 서버 자동 시작 (끄기: 이 파일 삭제)`r`ntimeout /t 20 /nobreak >nul`r`nstart `"`" /min `"$srv\start.bat`"`r`n"
-  [IO.File]::WriteAllText($startup, $bat, [Text.Encoding]::GetEncoding(949))
-
+  # stop a server that is already running (visible window from an earlier install), so the hidden one can take over
   $was = Test-GmServer
-  if (-not $was) { Start-Process -FilePath (Join-Path $srv 'start.bat') -WorkingDirectory $srv }
+  Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.Name -ne 'powershell.exe' -and $_.CommandLine -and ( ($_.Name -eq 'cmd.exe' -and $_.CommandLine.Contains("$srv\start.bat")) -or $_.CommandLine.Contains('gm_server.py') -or ($_.Name -like 'cloudflared*' -and $_.CommandLine.Contains('127.0.0.1:4849')) ) } |
+    Sort-Object { if ($_.Name -eq 'cmd.exe') { 0 } else { 1 } } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  Start-Sleep -Seconds 2
+
+  # start at sign-in, without a window (replaces the old visible auto-start file)
+  $startupDir = [Environment]::GetFolderPath('Startup')
+  Remove-Item (Join-Path $startupDir '공마일 서버 자동시작.bat') -ErrorAction SilentlyContinue
+  $sh = New-Object -ComObject WScript.Shell
+  $lnk = $sh.CreateShortcut((Join-Path $startupDir '0mile server.lnk'))
+  $lnk.TargetPath = "$env:SystemRoot\System32\wscript.exe"
+  $lnk.Arguments = "`"$srv\watch.vbs`""
+  $lnk.WorkingDirectory = $srv
+  $lnk.Description = '0mile server (hidden)'
+  $lnk.Save()
+
+  # every 10 minutes: if the server is not answering, start it again (no window)
+  $taskOk = $true
+  try {
+    $act = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\wscript.exe" -Argument "`"$srv\watch.vbs`"" -WorkingDirectory $srv
+    $trg = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(2) -RepetitionInterval (New-TimeSpan -Minutes 10) -RepetitionDuration (New-TimeSpan -Days 3650)
+    $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew
+    Register-ScheduledTask -TaskName '0mile server watch' -Action $act -Trigger $trg -Settings $set -Force | Out-Null
+  } catch { $taskOk = $false; $taskErr = $_.Exception.Message }
+
+  # start now, hidden
+  Start-Process -FilePath "$env:SystemRoot\System32\wscript.exe" -ArgumentList "`"$srv\watch.vbs`"" -WorkingDirectory $srv
   Write-Host ''
   Write-Host "  서버 파일: $srv"
   Write-Host "  자료 폴더: $root  (갤러리 · 폴더 · 메모장)"
-  Write-Host '  서버가 켜지는지 확인하는 중...'
-  $ok = $was
-  for ($i = 0; $i -lt 20 -and -not $ok; $i++) { Start-Sleep -Seconds 2; $ok = Test-GmServer }
+  Write-Host '  서버를 창 없이 켜는 중... (처음에는 1분쯤 걸릴 수 있습니다)'
+  $ok = $false
+  for ($i = 0; $i -lt 40 -and -not $ok; $i++) { Start-Sleep -Seconds 2; $ok = Test-GmServer }
   Write-Host ''
-  if ($ok) { Write-Host '  [정상] 서버 정상 작동 중' -ForegroundColor Green }
-  else { Write-Host '  [확인 필요] 서버가 응답하지 않습니다. 새로 뜬 검은 창의 [ERROR] 줄을 확인하세요.' -ForegroundColor Red }
-  if ($was) { Write-Host '  서버가 이미 켜져 있었습니다. 새 서버 파일은 10분 안에 자동으로 적용되거나, 서버 창을 닫고 server\start.bat 을 다시 실행하면 바로 적용됩니다.' -ForegroundColor Yellow }
-  else { Write-Host '  새로 뜬 검은 창이 서버입니다. 닫지 말고 두세요(최소화는 됩니다). 그 창에 접속코드가 나옵니다.' }
+  if ($ok) { Write-Host '  [정상] 서버 정상 작동 중 (창 없이 뒤에서 돕니다)' -ForegroundColor Green }
+  else { Write-Host "  [확인 필요] 서버가 응답하지 않습니다. $srv\data\server.log 를 메모장으로 열어 [ERROR] 줄을 확인하세요." -ForegroundColor Red }
+  Write-Host '  [완료] 윈도우에 로그인하면 바로 켜집니다.' -ForegroundColor Green
+  if ($taskOk) { Write-Host '  [완료] 10분마다 확인해서 꺼져 있으면 다시 켭니다.' -ForegroundColor Green }
+  else { Write-Host ('  [확인 필요] 10분마다 확인하는 예약을 만들지 못했습니다: ' + $taskErr) -ForegroundColor Yellow }
   Write-Host ''
-  Write-Host '  다음: 공마일 화면 → 왼쪽 메뉴 [공마일DB] → 접속코드 입력'
+  Write-Host "  접속코드: $srv\data\접속코드.txt 에 있습니다 (처음 설치했을 때만 만들어집니다)."
+  Write-Host "  서버 끄기: $srv\stop.bat"
   Write-Host "  폰에서도 쓰려면: $srv\github-token-setup.bat 을 한 번 실행해 GitHub 토큰을 넣으세요."
 } catch {
   Write-Host ''
