@@ -103,12 +103,12 @@ public class ZmCursor : Form {
   [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
   [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
   [StructLayout(LayoutKind.Sequential)] struct POINT { public int X; public int Y; }
-  const int D = 38;
+  const int D = 24;
   System.Windows.Forms.Timer tm = new System.Windows.Forms.Timer();
   int lx = -9999, ly = -9999, n = 0;
   public ZmCursor() {
     FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
-    AutoScaleMode = AutoScaleMode.None; BackColor = Color.FromArgb(255, 190, 40); Opacity = 0.30; Width = D; Height = D; Left = -200; Top = -200;
+    AutoScaleMode = AutoScaleMode.None; BackColor = Color.FromArgb(255, 170, 0); Opacity = 0.55; Width = D; Height = D; Left = -200; Top = -200;
     GraphicsPath g = new GraphicsPath(); g.AddEllipse(0, 0, D, D); Region = new Region(g);
     tm.Interval = 15; tm.Tick += delegate { Step(); }; tm.Start();
   }
