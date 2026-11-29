@@ -168,6 +168,8 @@ body.pin .main{padding-bottom:calc(var(--dockH) + 14px)}
 .tile{width:156px;padding:16px 8px 12px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .tile:hover{background:var(--pn)}
 .tile i{width:60px;height:60px;border-radius:16px;background:var(--c);color:#fff;display:grid;place-items:center;font-size:30px}
+.tile i.im{background:#fff;box-shadow:inset 0 0 0 1px var(--ln);overflow:hidden}
+.tile i.im img{width:100%;height:100%;object-fit:cover;display:block}
 .tile b{font-size:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile small{font-size:13px;color:var(--mu);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .none small{font-size:14.5px}
@@ -198,7 +200,25 @@ body.pin .main{padding-bottom:calc(var(--dockH) + 14px)}
 .ck button.e{background:var(--ac);color:#fff}
 /* 업무 입력 */
 #veil{position:absolute;inset:0;background:rgba(11,15,23,.42);z-index:60;display:none;place-items:center}
-#veil.on,#inst.on{display:grid}
+#veil.on,#inst.on,#iv.on{display:grid}
+#iv{position:absolute;inset:0;background:rgba(11,15,23,.42);z-index:61;display:none;place-items:center}
+#ivb h2{margin:0 0 4px;font-size:23px;line-height:1.35}
+#ivb dl{display:grid;grid-template-columns:76px 1fr;gap:9px 12px;margin:18px 0 0;font-size:17px}
+#ivb dt{color:var(--mu);font-weight:600} #ivb dd{margin:0;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
+.tagp{display:inline-block;font-size:13.5px;font-weight:700;color:#0C6E80;background:#E2F3F6;border-radius:7px;padding:3px 9px;margin-bottom:10px}
+[hidden]{display:none!important}
+.ad{display:grid;grid-template-columns:76px repeat(7,1fr);flex:none;border-bottom:1px solid var(--ln)}
+.ad>div{border-left:1px solid var(--ln);padding:5px 4px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.ad>div:first-child{border-left:0;align-items:flex-end;justify-content:center;padding-right:12px;font-size:13.5px;color:var(--mu)}
+.chip{height:27px;flex:none;border-radius:7px;padding:0 9px 0 11px;font-size:14.5px;font-weight:700;text-align:left;background:var(--bg);color:var(--ink);box-shadow:inset 4px 0 0 var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip:hover{filter:brightness(.96)} .chip.dn{opacity:.55;text-decoration:line-through}
+.ad small{font-size:13px;color:var(--mu);padding-left:6px}
+.ev.sl{border-style:dashed;border-color:var(--c)}
+#slb i{width:9px;height:9px;border-radius:50%;background:#A3ACBD;font-style:normal}
+#slb.ok i{background:#0F9D6B} #slb.bad i{background:var(--rd)}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;font-size:16.5px;margin:0 0 16px}
+.kv dt{color:var(--mu);font-weight:600} .kv dd{margin:0}
+.sform{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:6px}
 #inst{position:absolute;inset:0;background:rgba(11,15,23,.55);z-index:90;display:none;place-items:center}
 .ins{width:400px;text-align:center;padding:34px 30px 28px}
 .ins .logo{margin:0 auto 16px;width:72px;height:72px;border-radius:20px;font-size:34px}
@@ -239,6 +259,7 @@ body.pin .main{padding-bottom:calc(var(--dockH) + 14px)}
     <div class="top">
       <h1>개인 업무표<small id="range"></small></h1>
       <span class="sp"></span>
+      <button class="btn" id="slb" title="SAIL:41 연동"></button>
       <button class="btn sq" id="pw" aria-label="이전 주"></button>
       <button class="btn" id="tw">이번 주</button>
       <button class="btn sq" id="nw" aria-label="다음 주"></button>
@@ -246,6 +267,7 @@ body.pin .main{padding-bottom:calc(var(--dockH) + 14px)}
     </div>
     <section class="cal" aria-label="주간 업무표">
       <div class="dh" id="dh"></div>
+      <div class="ad" id="ad" hidden></div>
       <div class="body" id="body"></div>
     </section>
   </main>
@@ -273,6 +295,7 @@ body.pin .main{padding-bottom:calc(var(--dockH) + 14px)}
       <button class="btn pri">저장</button>
     </div>
   </form></div>
+  <div id="iv"><div class="dlg" id="ivb" role="dialog" aria-modal="true"></div></div>
   <div id="inst" role="dialog" aria-modal="true" aria-labelledby="i-t"><div class="dlg ins"><div class="logo" aria-hidden="true">0m</div><h2 id="i-t">0mile 설치</h2><div class="acts"><button class="btn pri" id="i-ok">설치</button><button class="btn" id="i-no">취소</button></div></div></div>
   <div id="toast" role="status"></div>
 </div>
@@ -327,17 +350,20 @@ function draw(){
   $('#range').textContent=`${a.getFullYear()}년 ${a.getMonth()+1}월 ${a.getDate()}일 – ${a.getMonth()!==b.getMonth()?(b.getMonth()+1)+'월 ':''}${b.getDate()}일`;
   $('#dh').innerHTML='<div></div>'+days.map((d,i)=>`<div class="${ymd(d)===t?'td':i>4?'we':''}">${DN[i]}<b>${d.getDate()}</b></div>`).join('');
   let h='<div class="axis">'+[...Array(H1-H0-1)].map((_,i)=>`<span style="top:${(i+1)/(H1-H0)*100}%">${pad(H0+i+1)}:00</span>`).join('')+'</div>', any=false;
-  days.forEach((d,i)=>{const k=ymd(d), list=lanes(S.ev.filter(e=>e.d===k).map(e=>({...e,s:Math.max(e.s,H0*60),e:Math.min(e.e,H1*60)})).filter(e=>e.e>e.s));
+  days.forEach((d,i)=>{const k=ymd(d), list=lanes(S.ev.filter(e=>e.d===k).concat(sailOn(k).filter(x=>x.s!=null).map(sailEv)).map(e=>({...e,s:Math.max(e.s,H0*60),e:Math.min(e.e,H1*60)})).filter(e=>e.e>e.s));
     if(list.length) any=true;
     h+=`<div class="day ${k===t?'td':i>4?'we':''}" data-d="${k}">`+list.map(e=>{const c=CAT[e.c]||CAT.work, w=100/e._n;
-      return `<button class="ev ${e.done?'dn':''}" data-id="${e.id}" style="--c:${c[1]};--bg:${c[2]};top:${(e.s-H0*60)/SPAN*100}%;height:calc(${(e.e-e.s)/SPAN*100}% - 2px);left:calc(${e._l*w}% + 3px);width:calc(${w}% - 6px)" title="${esc(e.t)} · ${hm(e.s)}–${hm(e.e)}"><b>${esc(e.t)}</b>${e.e-e.s>=45?`<small>${hm(e.s)}–${hm(e.e)}</small>`:''}</button>`}).join('');
+      return `<button class="ev ${e.done?'dn':''} ${e.sail?'sl':''}" data-id="${e.id}" style="--c:${c[1]};--bg:${c[2]};top:${(e.s-H0*60)/SPAN*100}%;height:calc(${(e.e-e.s)/SPAN*100}% - 2px);left:calc(${e._l*w}% + 3px);width:calc(${w}% - 6px)" title="${esc(e.t)} · ${hm(e.s)}–${hm(e.e)}"><b>${esc(e.t)}</b>${e.e-e.s>=45?`<small>${hm(e.s)}–${hm(e.e)}</small>`:''}</button>`}).join('');
     if(k===t){const n=new Date(), m=n.getHours()*60+n.getMinutes(); if(m>H0*60&&m<H1*60) h+=`<div class="now" style="top:${(m-H0*60)/SPAN*100}%"></div>`}
     h+='</div>'});
-  if(!any) h+='<div class="hint">빈 칸을 누르면 그 시간에 업무를 넣을 수 있습니다</div>';
-  $('#body').innerHTML=h; side();
+  if(!any&&!days.some(d=>sailOn(ymd(d)).length)) h+='<div class="hint">빈 칸을 누르면 그 시간에 업무를 넣을 수 있습니다</div>';
+  $('#body').innerHTML=h;
+  const adl=days.map(d=>sailOn(ymd(d)).filter(x=>x.s==null)), ad=$('#ad'); ad.hidden=!adl.some(l=>l.length);
+  ad.innerHTML='<div>종일</div>'+adl.map(l=>'<div>'+l.slice(0,3).map(x=>{const c=CAT[x.c];return `<button class="chip ${x.done?'dn':''}" data-id="sail:${x.i}" style="--c:${c[1]};--bg:${c[2]}" title="${esc(x.t)}">${esc(x.t)}</button>`}).join('')+(l.length>3?`<small>+${l.length-3}건</small>`:'')+'</div>').join('');
+  side();
 }
 $('#body').addEventListener('click',e=>{
-  const ev=e.target.closest('.ev'); if(ev) return edit(S.ev.find(x=>x.id===ev.dataset.id));
+  const ev=e.target.closest('.ev'); if(ev) return ev.dataset.id.startsWith('sail:')?sailShow(+ev.dataset.id.slice(5)):edit(S.ev.find(x=>x.id===ev.dataset.id));
   const day=e.target.closest('.day'); if(!day) return;
   const r=day.getBoundingClientRect(), m=H0*60+Math.floor((e.clientY-r.top)/r.height*SPAN/30)*30;
   edit({d:day.dataset.d,s:m,e:Math.min(m+60,H1*60),c:'work'});
@@ -368,8 +394,8 @@ $('#f-done').onclick=()=>{const x=S.ev.find(x=>x.id===cur.id);x.done=!x.done;sav
 
 /* ── 좌측 메뉴 ── */
 const APPS={manual:['설명서','book','#2457D6'],notes:['메모장','note','#E0A21B'],calc:['계산기','calc','#3B4660'],shift:['교대근무달력','clock','#5B4BD6'],trash:['휴지통','trash','#7B8496'],
-  gallery:['갤러리','image','#0F9D6B'],files:['폴더','folder','#E0A21B'],kfolder:['kwonyujin 폴더','folder','#2457D6'],tools:['TOOL 폴더','folder','#5B4BD6']};
-$('#nav').innerHTML=`<button class="on" title="개인 업무표">${ic('cal')}<span>개인 업무표</span></button>`+['manual','notes','calc','shift','trash'].map(k=>`<button data-app="${k}" title="${APPS[k][0]}">${ic(APPS[k][1])}<span>${APPS[k][0]}</span></button>`).join('');
+  gallery:['갤러리','image','#0F9D6B'],files:['폴더','folder','#E0A21B'],kfolder:['kwonyujin 폴더','folder','#2457D6'],tools:['TOOL 폴더','folder','#5B4BD6'],sail:['SAIL:41 연동','link','#0C8A9E']};
+$('#nav').innerHTML=`<button class="on" title="개인 업무표">${ic('cal')}<span>개인 업무표</span></button>`+['sail','manual','notes','calc','shift','trash'].map(k=>`<button data-app="${k}" title="${APPS[k][0]}">${ic(APPS[k][1])}<span>${APPS[k][0]}</span></button>`).join('');
 $('#nav').onclick=e=>{const b=e.target.closest('[data-app]'); if(b) openApp(b.dataset.app)};
 $('#mp').innerHTML=ic('l'); $('#mn').innerHTML=ic('r');
 $('#mp').onclick=()=>{mm=new Date(mm.getFullYear(),mm.getMonth()-1,1);side()}; $('#mn').onclick=()=>{mm=new Date(mm.getFullYear(),mm.getMonth()+1,1);side()};
@@ -377,13 +403,13 @@ function side(){
   const t=ymd(new Date()), f=mon(new Date(mm.getFullYear(),mm.getMonth(),1)), has=new Set(S.ev.map(e=>e.d)), w0=ymd(wk), w1=ymd(addD(wk,6));
   $('#mt').textContent=`${mm.getFullYear()}년 ${mm.getMonth()+1}월`;
   $('#mg').innerHTML=DN.map(d=>`<i>${d}</i>`).join('')+[...Array(42)].map((_,i)=>{const d=addD(f,i),k=ymd(d);
-    return `<button data-d="${k}" class="${d.getMonth()!==mm.getMonth()?'out ':''}${k===t?'td ':k>=w0&&k<=w1?'wk ':''}${has.has(k)?'has':''}">${d.getDate()}</button>`}).join('');
-  const list=S.ev.filter(e=>e.d===t).sort((a,b)=>a.s-b.s);
+    return `<button data-d="${k}" class="${d.getMonth()!==mm.getMonth()?'out ':''}${k===t?'td ':k>=w0&&k<=w1?'wk ':''}${has.has(k)||sailOn(k).length?'has':''}">${d.getDate()}</button>`}).join('');
+  const list=S.ev.filter(e=>e.d===t).concat(sailOn(t).map(sailEv)).sort((a,b)=>(a.s??-1)-(b.s??-1));
   $('#tcap').textContent=list.length?`오늘 할 일 · ${list.filter(e=>e.done).length}/${list.length} 완료`:'오늘 할 일';
-  $('#tl').innerHTML=list.length?list.map(e=>`<li class="${e.done?'dn':''}" data-id="${e.id}" style="cursor:pointer"><em style="background:${(CAT[e.c]||CAT.work)[1]}"></em><time>${hm(e.s)}</time><span>${esc(e.t)}</span></li>`).join(''):'<li class="empty">오늘 잡힌 업무가 없습니다</li>';
+  $('#tl').innerHTML=list.length?list.map(e=>`<li class="${e.done?'dn':''}" data-id="${e.id}" style="cursor:pointer"><em style="background:${(CAT[e.c]||CAT.work)[1]}"></em><time>${e.s==null?'종일':hm(e.s)}</time><span>${esc(e.t)}</span></li>`).join(''):'<li class="empty">오늘 잡힌 업무가 없습니다</li>';
 }
 $('#mg').onclick=e=>{const b=e.target.closest('button'); if(b){wk=mon(new Date(b.dataset.d+'T00:00'));draw()}};
-$('#tl').onclick=e=>{const li=e.target.closest('[data-id]'); if(li) edit(S.ev.find(x=>x.id===li.dataset.id))};
+$('#tl').onclick=e=>{const li=e.target.closest('[data-id]'); if(li) li.dataset.id.startsWith('sail:')?sailShow(+li.dataset.id.slice(5)):edit(S.ev.find(x=>x.id===li.dataset.id))};
 function ui(){document.body.classList.toggle('col',!!S.ui.col);document.body.classList.toggle('pin',!!S.ui.pin);$('#fold').innerHTML=ic('panel')+`<span>메뉴 접기</span>`;const p=$('#pinb');if(p)p.classList.toggle('on',S.ui.pin)}
 $('#fold').onclick=()=>{S.ui.col=!S.ui.col;save();ui()};
 
@@ -391,7 +417,9 @@ $('#fold').onclick=()=>{S.ui.col=!S.ui.col;save();ui()};
 const ext=u=>window.open(u,'_blank','noopener');
 const needHelper=n=>toast(`${n}: 윈도우 프로그램은 웹 화면에서 바로 열 수 없습니다 (연결 전)`);
 const DOCK=[ // [이름, 아이콘, 바탕색, 창 이름 또는 동작, 아이콘색, 연결 전?]
-  ['클로드','spark','#D97757',()=>ext('https://claude.ai/new')],
+  ['클로드','spark','#D97757',()=>{ // 설치된 클로드 앱을 부른다. 켜져 있으면 그 창이 앞으로 온다
+    let left=false; const f=()=>{left=true}; addEventListener('blur',f,{once:true}); location.href='claude://';
+    setTimeout(()=>{removeEventListener('blur',f); if(!left&&!document.hidden) toast('클로드 앱이 열리지 않으면 앱 설치 여부를 확인하세요')},2500)}],
   ['kwonyujin 폴더','folder','#2457D6','kfolder'],
   ['갤러리','image','#0F9D6B','gallery'],
   ['휴지통','trash','#7B8496','trash'],
@@ -424,7 +452,7 @@ async function addFiles(list,f){let n=0;
 addEventListener('dragover',e=>e.preventDefault()); addEventListener('drop',e=>e.preventDefault());
 
 /* ── 창 ── */
-const WIN={manual:[720,620],notes:[900,580],calc:[360,540],trash:[760,540],shift:[760,770],gallery:[900,640],files:[960,580],kfolder:[880,330],tools:[560,290]};
+const WIN={manual:[720,620],notes:[900,580],calc:[360,540],trash:[760,540],shift:[760,770],gallery:[900,640],files:[960,580],kfolder:[880,330],tools:[560,290],sail:[760,640]};
 let z=20, selF='f0', selN=null, selFF='dl', selG=null, shM=new Date();
 function openApp(k){let w=$('#w-'+k);
   if(!w){w=document.createElement('section');w.className='win';w.id='w-'+k;const[W,H]=WIN[k],n=document.querySelectorAll('.win').length;
@@ -434,14 +462,26 @@ function openApp(k){let w=$('#w-'+k);
     const h=w.querySelector('.wh'); h.addEventListener('pointerdown',e=>{if(e.target.closest('.x'))return;const x0=e.clientX,y0=e.clientY,l=w.offsetLeft,t=w.offsetTop;h.setPointerCapture(e.pointerId);
       const mv=m=>{w.style.left=Math.min(1920-120,Math.max(120-w.offsetWidth,l+(m.clientX-x0)/K))+'px';w.style.top=Math.min(1080-80,Math.max(0,t+(m.clientY-y0)/K))+'px'};
       h.addEventListener('pointermove',mv);h.addEventListener('pointerup',()=>h.removeEventListener('pointermove',mv),{once:true})});
-    const b=w.querySelector('.wb'); b.addEventListener('click',e=>ACT[k]&&ACT[k](e)); if(k==='notes') b.addEventListener('input',noteIn); if(k==='shift') b.addEventListener('change',shiftIn);
+    const b=w.querySelector('.wb'); b.addEventListener('click',e=>ACT[k]&&ACT[k](e)); if(k==='notes') b.addEventListener('input',noteIn); if(k==='shift') b.addEventListener('change',shiftIn); if(k==='sail') b.addEventListener('submit',sailForm);
     if(k==='files'||k==='gallery') b.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length) addFiles([...e.dataTransfer.files],k==='gallery'?'gallery':selFF)});
   }
   w.style.zIndex=++z; RENDER[k](w.querySelector('.wb')); $('#dockwrap').classList.remove('open');
 }
-function refresh(){for(const k in RENDER){const w=$('#w-'+k), a=document.activeElement; if(w&&k!=='calc'&&k!=='manual'&&!(k==='notes'&&w.contains(a)&&a.matches('input,textarea'))) RENDER[k](w.querySelector('.wb'))}}
+function refresh(){for(const k in RENDER){const w=$('#w-'+k), a=document.activeElement; if(w&&k!=='calc'&&k!=='manual'&&!((k==='notes'||k==='sail')&&w.contains(a)&&a.matches('input,textarea'))) RENDER[k](w.querySelector('.wb'))}}
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
-const tile=(attr,icon,color,label,sub)=>`<button class="tile" ${attr}><i style="--c:${color}">${ic(icon)}</i><b>${esc(label)}</b>${sub?`<small>${esc(sub)}</small>`:''}</button>`;
+const tile=(attr,icon,color,label,sub,img)=>`<button class="tile" ${attr}>${img?`<i class="im"><img src="${esc(img)}" alt=""></i>`:`<i style="--c:${color}">${ic(icon)}</i>`}<b>${esc(label)}</b>${sub?`<small>${esc(sub)}</small>`:''}</button>`;
+/* 심벌: 아는 사이트는 넣어 둔 그림, 나머지는 그 주소의 아이콘을 찾아 쓴다 */
+const KICON={dpv:'icons/apps/dpv.png',testall:'icons/apps/testall.png',p47:'icons/apps/p47.png',p41:'icons/apps/p41.png'}, icoBusy={};
+const okIco=u=>/^(https?:\/\/|data:image\/)/.test(u||'');
+const imgOk=u=>new Promise(res=>{const i=new Image();i.onload=()=>res(i.naturalWidth>1);i.onerror=()=>res(false);i.src=u});
+async function findIcon(u){const U=new URL(u);
+  if(U.origin===location.origin){try{const r=await fetch(u,{cache:'no-store'}); if(r.ok){const doc=new DOMParser().parseFromString(await r.text(),'text/html'), abs=(h,base)=>new URL(h,base).href;
+      for(const q of ['link[rel="apple-touch-icon"]','link[rel~="icon"]']){const l=doc.querySelector(q), h=l&&l.getAttribute('href'); if(h){const a=h.startsWith('data:')?h:abs(h,r.url); if(okIco(a)&&(a.startsWith('data:')||await imgOk(a))) return a}}
+      const m=doc.querySelector('link[rel="manifest"]'); if(m){const mu=abs(m.getAttribute('href'),r.url), j=await (await fetch(mu,{cache:'no-store'})).json(), ics=(j.icons||[]).filter(x=>!/maskable/.test(x.purpose||'')), pick=ics.find(x=>/192/.test(x.sizes||''))||ics[0]; if(pick){const a=abs(pick.src,mu); if(await imgOk(a)) return a}}}}catch(e){}}
+  for(const c of [U.origin+'/apple-touch-icon.png',U.origin+'/favicon.ico']) if(await imgOk(c)) return c;
+  return ''}
+function iconFor(k){const u=S.links[k]; if(!u) return ''; if(KICON[k]) return KICON[k]; const c=(S.ico||{})[k]; if(c&&c.u===u) return c.i;
+  if(!icoBusy[k]){icoBusy[k]=1; findIcon(u).catch(()=>'').then(i=>{delete icoBusy[k]; S.ico=S.ico||{}; S.ico[k]={u,i:okIco(i)?i:''}; save(); refresh()})} return ''}
 const KL=[['dpv','DPV'],['testall','testall'],['photo','유진아름사진저장소'],['p47','47플랫폼'],['p41','41플랫폼']];
 const FF=[['dl','다운로드','정리 전'],['work','작업중',''],['done','정리','']];
 const live=f=>FILES.filter(x=>x.f===f&&!x.del).sort((a,b)=>b.at-a.at);
@@ -452,13 +492,27 @@ function shiftOf(d){const p=pat(); if(!p.length||!S.shift.base) return ''; const
 function shiftIn(e){const t=e.target; if(t.id==='sh-pre'){if(t.value) S.shift.pat=t.value} else if(t.id==='sh-pat'){S.shift.pat=t.value; S.shift.pat=pat().join(',')||'당,비,휴'} else if(t.id==='sh-base'){if(t.value) S.shift.base=t.value} else return; save(); refresh()}
 
 const RENDER={
+  sail:b=>{const me=SAIL.me, per=SAIL.items.filter(x=>x.k==='p'), sch=SAIL.items.filter(x=>x.k==='s'), t=ymd(new Date()), up=SAIL.items.filter(x=>x.d2>=t&&!x.done).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.s??-1)-(b.s??-1)).slice(0,8);
+    b.innerHTML=(me?`<dl class="kv"><dt>연동 계정</dt><dd><b>${esc(me.name||me.id)}</b> (${esc(me.id)})</dd>
+      <dt>상태</dt><dd>${SAIL.err?`<b style="color:var(--rd)">${esc(SAIL.err)}</b>`:SAIL.at?`${ago(SAIL.at)} 가져옴`:'가져오는 중…'}</dd>
+      <dt>개인업무</dt><dd>기한 있는 ${per.length}건 표시${SAIL.nodue?` · 기한 없는 ${SAIL.nodue}건은 달력에 안 나옴`:''}</dd>
+      <dt>팀 일정표</dt><dd>${SAIL.sched?`담당자가 「${esc(me.name)}」인 ${sch.length}건 표시`:'조회 PIN 이 없어 가져오지 않음'}</dd></dl>
+      ${SAIL.sched?'':`<form class="sform" data-f="view"><label class="fld" style="grid-column:1/3;margin:0"><span>조회 PIN (팀 일정표까지 가져오려면)</span><input name="vp" type="password" inputmode="numeric" autocomplete="off" maxlength="20" required></label><button class="btn pri">저장</button></form>`}
+      <div class="fd-tb" style="margin:14px 0 16px"><button class="btn sm pri" data-a="sync">${ic('back')}지금 새로고침</button><button class="btn sm" data-a="open">SAIL:41 열기</button><span class="sp"></span>${SAIL.own?`<button class="btn sm dan" data-a="off">연동 끊기</button>`:''}</div>
+      <h3>다가오는 일정</h3>${up.length?`<ul class="rows">${up.map(x=>`<li data-id="sail:${x.i}" style="cursor:pointer">${ic(x.k==='p'?'note':'cal')}<span class="t">${esc(x.t)}</span><small>${x.d.slice(5).replace('-','/')}${x.s!=null?' '+hm(x.s):''} · ${x.k==='p'?'개인업무':'일정표'}</small></li>`).join('')}</ul>`:'<div class="none" style="padding:24px 0">다가오는 일정이 없습니다</div>'}`
+    :`<div class="note" style="margin-bottom:18px">이 브라우저에서 SAIL:41 개인업무에 로그인해 두면 자동으로 연동됩니다. 아니면 아래에 넣으세요.</div>
+      ${SAIL.err?`<p style="color:var(--rd);font-weight:700">${esc(SAIL.err)}</p>`:''}
+      <form class="sform" data-f="login"><label class="fld" style="margin:0"><span>행정전화 뒤 4자리</span><input name="uid" inputmode="numeric" autocomplete="off" maxlength="4" required></label><label class="fld" style="margin:0"><span>비밀번호 4자리</span><input name="upw" type="password" inputmode="numeric" autocomplete="off" maxlength="4" required></label><button class="btn pri">연동</button></form>
+      <p style="margin-top:14px"><button type="button" class="btn sm" data-a="open">SAIL:41 열기</button></p>`)
+      +`<p style="margin:16px 0 0;font-size:15px;color:var(--mu)">보기 전용입니다. 고치거나 지우는 것은 SAIL:41 에서 합니다. 비밀번호는 이 브라우저에만 저장됩니다.</p>`},
   manual:b=>b.innerHTML=`<div class="note" style="margin-bottom:18px">설명서는 제작 예정입니다. 제작(안)이 정해지면 이 창에 채워집니다.</div>
     <h3>화면 구성</h3><p>왼쪽 2칸은 메뉴, 오른쪽 8칸은 개인 업무표입니다. 메뉴는 왼쪽 아래 「메뉴 접기」로 접습니다.</p>
     <h3>아이콘 20개</h3><p>화면 맨 아래 줄에 마우스를 올리면 뜹니다. 「고정」을 누르면 항상 보입니다. 1~10번이 배치돼 있고 11~20번은 비어 있습니다.</p>
+    <h3>SAIL:41 연동</h3><p>SAIL:41 의 내 개인업무(기한)와 내가 담당인 팀 일정이 업무표에 점선 테두리로 함께 보입니다. 보기 전용입니다.</p>
     <h3>연결 전인 것</h3><p>내컴퓨터 · 카카오톡은 윈도우 프로그램이라 웹 화면에서 바로 열 수 없습니다. 「폴더」의 다운로드도 윈도우 다운로드 폴더와 자동으로 이어지지 않습니다.</p>
     <h3>저장</h3><p>업무 · 메모 · 파일 · 그림은 이 컴퓨터의 이 브라우저 안에만 저장됩니다.</p>
     <h3>윈도우 + Shift + D 로 열기</h3><p>아래 파일을 받아 한 번 실행하면, 그 뒤로는 단축키로 열립니다.</p><a class="btn sm" href="install/0mile-hotkey.cmd" download>단축키 설정 파일 받기</a>`,
-  kfolder:b=>b.innerHTML=`<div class="tiles">${KL.map(([k,n])=>`<div class="tw">${tile(`data-l="${k}"`,'link',S.links[k]?'#2457D6':'#A3ACBD',n,S.links[k]?S.links[k].replace(/^https?:\/\//,''):'주소 없음')}<button class="btn sm" data-ed="${k}">${S.links[k]?'주소 바꾸기':'주소 넣기'}</button></div>`).join('')}</div>`,
+  kfolder:b=>b.innerHTML=`<div class="tiles">${KL.map(([k,n])=>`<div class="tw">${tile(`data-l="${k}"`,'link',S.links[k]?'#2457D6':'#A3ACBD',n,S.links[k]?S.links[k].replace(/^https?:\/\//,''):'주소 없음',iconFor(k))}<button class="btn sm" data-ed="${k}">${S.links[k]?'주소 바꾸기':'주소 넣기'}</button></div>`).join('')}</div>`,
   tools:b=>b.innerHTML=`<div class="tiles">${['calc','notes','shift'].map(k=>tile(`data-app="${k}"`,APPS[k][1],APPS[k][2],APPS[k][0])).join('')}</div>`,
   files:b=>{const list=live(selFF), cur=FF.find(f=>f[0]===selFF);
     b.innerHTML=`<div class="fd"><div class="fd-l">${FF.map(f=>`<button class="f ${f[0]===selFF?'on':''}" data-ff="${f[0]}">${ic('folder')}<span>${f[1]}${f[2]?` <small style="color:var(--mu);font-weight:500">${f[2]}</small>`:''}</span><small style="color:var(--mu)">${live(f[0]).length}</small></button>`).join('')}</div>
@@ -495,6 +549,8 @@ function setLink(k){const name=KL.find(x=>x[0]===k)[1], v=prompt(`${name} 주소
 const fileById=id=>FILES.find(x=>x.id===id);
 function dropFile(o){fDel(o.id).catch(()=>{}); FILES=FILES.filter(x=>x!==o); if(URLS[o.id]){URL.revokeObjectURL(URLS[o.id]);delete URLS[o.id]}}
 const ACT={
+  sail:e=>{const li=e.target.closest('[data-id]'), b=e.target.closest('[data-a]'); if(li) return sailShow(+li.dataset.id.slice(5)); if(!b) return; const a=b.dataset.a;
+    if(a==='sync') sailSync(true); else if(a==='open') ext(SAIL_URL); else if(a==='off'){localStorage.removeItem('gm0.sail.me');localStorage.removeItem('gm0.sail.view');localStorage.removeItem('gm0.sail.cache');SAIL.items=[];SAIL.at=0;SAIL.lock=false;sailSync()}},
   kfolder:e=>{const ed=e.target.closest('[data-ed]'), l=e.target.closest('[data-l]'); if(ed) return setLink(ed.dataset.ed); if(l){const u=S.links[l.dataset.l]; u?ext(u):setLink(l.dataset.l)}},
   tools:e=>{const b=e.target.closest('[data-app]'); if(b) openApp(b.dataset.app)},
   files:e=>{const ff=e.target.closest('[data-ff]'), b=e.target.closest('[data-a]'); if(ff){selFF=ff.dataset.ff;return refresh()} if(!b) return; const a=b.dataset.a, o=fileById(b.dataset.id);
@@ -540,10 +596,57 @@ function ckey(k){
   else{if(fresh&&cx.length&&typeof cx[cx.length-1]==='string') cx[cx.length-1]=k; else cx.push(parseFloat(cv),k); fresh=true}
   cshow()}
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if($('#inst').classList.contains('on')) return instOff(); if($('#veil').classList.contains('on')) return shut(); const ws=[...document.querySelectorAll('.win')].sort((a,b)=>b.style.zIndex-a.style.zIndex); if(ws[0]) ws[0].remove(); return}
+  if(e.key==='Escape'){if($('#inst').classList.contains('on')) return instOff(); if($('#iv').classList.contains('on')) return $('#iv').classList.remove('on'); if($('#veil').classList.contains('on')) return shut(); const ws=[...document.querySelectorAll('.win')].sort((a,b)=>b.style.zIndex-a.style.zIndex); if(ws[0]) ws[0].remove(); return}
   const w=$('#w-calc'); if(!w||e.target.matches('input,textarea,select')||$('#veil').classList.contains('on')||e.ctrlKey||e.metaKey||e.altKey) return;
   if([...document.querySelectorAll('.win')].some(x=>+x.style.zIndex>+w.style.zIndex)) return;
   const k={'*':'×','/':'÷','-':'−','Enter':'=','Backspace':'⌫','Delete':'C'}[e.key]||e.key; if(/^[\d.+=%×÷−⌫C]$/.test(k)){e.preventDefault();ckey(k)}});
+
+/* ── SAIL:41 연동: test2 의 내 개인업무 · 내 담당 일정을 읽어 업무표에 보여 준다 (읽기 전용) ── */
+const SAIL_URL='/test2/', TAGC={교육:'edu',회의:'meet',출장:'trip',방문:'trip',평가:'work'};
+const lsj=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const SAIL={me:null,own:false,items:[],at:0,err:'',sched:false,nodue:0,lock:false,busy:false};
+{const c=lsj('gm0.sail.cache'); if(c&&Array.isArray(c.items)){SAIL.items=c.items;SAIL.at=c.at||0;SAIL.sched=!!c.sched;SAIL.nodue=c.nodue||0}}
+const sailMe=()=>{const a=lsj('ictc.me'), b=lsj('gm0.sail.me'), m=(a&&a.id&&a.pin)?a:(b&&b.id&&b.pin)?b:null; SAIL.own=!!m&&m===b; return m};
+const sailOn=d=>SAIL.me?SAIL.items.filter(x=>x.d<=d&&d<=x.d2):[];
+const sailEv=x=>({id:'sail:'+x.i,t:x.t,d:x.d,s:x.s,e:x.e,c:x.c,done:x.done,sail:1});
+let sailCfg=null;
+const loadCfg=()=>sailCfg||(sailCfg=new Promise(res=>{if(window.ICTC_CONFIG) return res(window.ICTC_CONFIG); const s=document.createElement('script'); s.src=SAIL_URL+'config.js'; s.onload=()=>res(window.ICTC_CONFIG||null); s.onerror=()=>{sailCfg=null;res(null)}; document.head.appendChild(s)}));
+async function sailRpc(fn,body){const c=await loadCfg(); if(!c||!c.supabaseUrl) throw new Error('NO_CONFIG');
+  const r=await fetch(`${c.supabaseUrl}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:c.supabaseAnonKey,Authorization:'Bearer '+c.supabaseAnonKey,'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(body)});
+  if(!r.ok){let m='';try{const j=await r.json();m=j.message||j.hint||''}catch(e){} throw new Error(m||'HTTP_'+r.status)}
+  const t=await r.text(); return t?JSON.parse(t):null}
+const sailMsg=m=>/USER_PIN_INVALID|USER_NOT_FOUND/.test(m)?'번호나 비밀번호가 맞지 않습니다':/NO_CONFIG/.test(m)?'SAIL:41 설정을 불러오지 못했습니다':/Failed to fetch|NetworkError|Load failed/.test(m)?'인터넷 연결을 확인하세요':'가져오지 못했습니다 ('+m.slice(0,40)+')';
+const isD=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||''), isT=v=>/^\d{1,2}:\d{2}$/.test(v||'');
+async function sailSync(manual){const me=sailMe(); if(!me||me.id!==(SAIL.me||{}).id) SAIL.lock=false; SAIL.me=me;
+  if(!me){SAIL.items=[];SAIL.err='';sailPaint();return} if(SAIL.busy||(SAIL.lock&&!manual)) return; SAIL.busy=true;
+  try{const items=[]; let nodue=0;
+    for(const r of await sailRpc('ictc_personal_list',{p_id:me.id,p_pin:me.pin})||[]){const x=r.data||{}; if(!isD(x.due)){nodue++;continue}
+      items.push({k:'p',t:String(x.title||'제목 없음'),d:x.due,d2:x.due,s:null,e:null,c:'work',done:x.status==='완료',status:x.status||'',cat:x.category||'',memo:x.detail||''})}
+    const vp=lsj('ictc.viewPin')||lsj('ictc.pin')||lsj('gm0.sail.view'); let sched=false;
+    if(vp) try{for(const r of await sailRpc('ictc_list',{p_pin:vp,p_kind:'schedule',p_board:lsj('ictc.board')||'main'})||[]){const x=r.data||{}; if(!isD(x.date)||!me.name||!String(x.owner||'').includes(me.name)) continue;
+        const s=isT(x.start)?toM(x.start):null, e=s==null?null:(isT(x.end)&&toM(x.end)>s?toM(x.end):s+60), d2=isD(x.endDate)&&x.endDate>x.date?x.endDate:x.date;
+        items.push({k:'s',t:String(x.title||'제목 없음'),d:x.date,d2,s:d2>x.date?null:s,e:d2>x.date?null:e,c:TAGC[x.tag]||'me',done:false,tag:x.tag||'',place:x.place||'',memo:x.memo||x.detail||'',time:s!=null?hm(s)+'–'+hm(e):''})}
+      sched=true}catch(e){if(/VIEW_PIN/.test(e.message)) localStorage.removeItem('gm0.sail.view')}
+    items.forEach((x,i)=>x.i=i); Object.assign(SAIL,{items,at:Date.now(),err:'',sched,nodue,lock:false});
+    try{localStorage.setItem('gm0.sail.cache',JSON.stringify({items,at:SAIL.at,sched,nodue}))}catch(e){}
+    if(manual) toast(`SAIL:41 에서 ${items.length}건을 가져왔습니다`)}
+  catch(e){SAIL.err=sailMsg(e.message); if(/USER_/.test(e.message)){SAIL.lock=true;SAIL.items=[];if(SAIL.own){localStorage.removeItem('gm0.sail.me');SAIL.me=null}} if(manual) toast(SAIL.err)}
+  SAIL.busy=false; sailPaint()}
+function sailPaint(){const b=$('#slb'); b.className='btn '+(SAIL.err?'bad':SAIL.me&&SAIL.at?'ok':''); b.innerHTML=`<i></i>SAIL:41${SAIL.me&&!SAIL.err?' · '+SAIL.items.length+'건':SAIL.err?' · 확인 필요':' 연동'}`; draw(); refresh()}
+async function sailForm(e){e.preventDefault(); const f=e.target, btn=f.querySelector('button'); btn.disabled=true;
+  if(f.dataset.f==='view'){localStorage.setItem('gm0.sail.view',JSON.stringify(f.vp.value.trim())); await sailSync(true); if(!SAIL.sched) toast('조회 PIN 이 맞지 않습니다'); return}
+  const id=f.uid.value.replace(/\D/g,''), pin=f.upw.value.replace(/\D/g,''); if(id.length!==4||pin.length!==4){btn.disabled=false;return toast('숫자 4자리씩 넣어 주세요')}
+  try{const name=await sailRpc('ictc_user_login',{p_id:id,p_pin:pin}); localStorage.setItem('gm0.sail.me',JSON.stringify({id,pin,name:String(name||'')})); SAIL.err=''; await sailSync(true)}
+  catch(err){SAIL.err=sailMsg(err.message); toast(SAIL.err); btn.disabled=false; refresh()}}
+function sailShow(i){const x=SAIL.items[i]; if(!x) return; const row=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';
+  $('#ivb').innerHTML=`<span class="tagp">SAIL:41 · ${x.k==='p'?'개인업무':'일정표'}</span><h2>${esc(x.t)}</h2><dl>${row(x.k==='p'?'기한':'날짜',x.d+(x.d2>x.d?' ~ '+x.d2:''))}${row('시간',x.time)}${row('장소',x.place)}${row('분류',x.cat||x.tag)}${row('상태',x.status)}${row('내용',x.memo)}</dl>
+    <div class="acts"><span class="sp"></span><button type="button" class="btn" id="iv-o">SAIL:41 에서 열기</button><button type="button" class="btn pri" id="iv-x">닫기</button></div>`;
+  $('#iv').classList.add('on'); $('#iv-x').onclick=()=>$('#iv').classList.remove('on'); $('#iv-o').onclick=()=>ext(SAIL_URL+'#'+(x.k==='p'?'personal':'schedule')); $('#iv-x').focus()}
+$('#iv').addEventListener('mousedown',e=>{if(e.target.id==='iv')e.currentTarget.classList.remove('on')});
+$('#slb').onclick=()=>openApp('sail');
+SAIL.me=sailMe(); sailSync(); setInterval(()=>sailSync(),3e5);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-SAIL.at>6e4) sailSync()});
+addEventListener('storage',e=>{if(e.key==='ictc.me'||e.key==='ictc.viewPin') sailSync()});
 
 /* ── 설치 (접속하면 바로 묻는다) ── */
 let dp=null; const instOff=()=>$('#inst').classList.remove('on');
@@ -553,7 +656,7 @@ $('#i-ok').onclick=()=>{instOff(); if(dp){dp.prompt();dp=null}};
 $('#i-no').onclick=instOff;
 if('serviceWorker' in navigator&&location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-ui(); draw(); setInterval(draw,60000);
+ui(); sailPaint(); setInterval(draw,60000);
 </script>
 </body>
 </html>
