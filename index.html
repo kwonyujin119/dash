@@ -259,6 +259,11 @@ body.phone .brn .btn.sm{padding:0 9px;font-size:0} body.phone .brn .btn.sm svg{f
 .qk-c{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--pn);box-shadow:inset 5px 0 0 var(--c)} .qk-c>b{display:block;font-size:19px;margin-bottom:8px} .qk-c dl{display:grid;grid-template-columns:56px 1fr;gap:5px 10px;margin:0;font-size:15.5px} .qk-c dt{color:var(--mu);font-weight:600} .qk-c dd{margin:0} .qk-c dd small{color:var(--mu)} .qk-c .tg{font-style:normal;font-size:13px;font-weight:700;padding:1px 9px;border-radius:999px}
 .qk-w{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:#FDECEC;color:var(--rd);font-size:14.5px;font-weight:600} body.dark .qk-w{background:#3A1F22} .qk-ex{display:flex;flex-wrap:wrap;gap:8px;align-items:center} .qk-ex b{width:100%;font-size:14px;color:var(--mu)} .qk-ex .bmk{font-weight:500;font-size:14.5px}
 .rpt{display:block;width:100%;margin:0;padding:16px 18px;border-radius:14px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);font:15.5px/1.75 ui-monospace,'D2Coding',Consolas,monospace;white-space:pre-wrap;overflow:auto} textarea.rpt{height:calc(100% - 118px);min-height:380px;resize:none} textarea.rpt:focus{outline:none;border-color:var(--ac);background:var(--wh)} pre.rpt{max-height:calc(100% - 56px)}
+#pbar{position:absolute;left:0;right:0;bottom:0;z-index:66;display:none;align-items:stretch;justify-content:space-around;height:calc(62px + env(safe-area-inset-bottom,0px));padding:0 6px env(safe-area-inset-bottom,0px);background:var(--side);border-top:1px solid #263047;color:var(--side-ink)} body:not(.dark) #pbar{border-top-color:var(--ln)}
+body.phone #pbar{display:flex} body.phone #stage{padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))} body.phone.db #stage{padding-bottom:calc(var(--topH) + 62px + env(safe-area-inset-bottom,0px))} body.phone.db #dockwrap{bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+#pbar button{flex:1;display:grid;place-items:center;position:relative;color:inherit;border-radius:14px;margin:6px 2px;min-width:0} #pbar button:active{background:rgba(127,127,127,.25)} #pbar svg{font-size:26px} #pbar b{font-size:19px;font-weight:900;letter-spacing:1px}
+#pbar .hm b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--ac);color:#fff;font-size:15px;letter-spacing:-.5px;box-shadow:0 4px 12px rgba(46,107,255,.4)} #pb-n{position:absolute;top:6px;right:22%;min-width:18px;height:18px;border-radius:9px;background:var(--ac);color:#fff;font-size:11.5px;font-weight:800;display:grid;place-items:center;padding:0 4px} #pb-n:empty{display:none}
+body.phone #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .lyh{margin:22px 0 2px;font-size:17px} .lyh:first-child{margin-top:0} .lyh small{font-size:13.5px;font-weight:500;color:var(--mu);margin-left:8px} .lyr{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:10px} .lyr span{font-size:15.5px;font-weight:600;color:var(--ink2)} .lyr .seg button{font-size:14px;height:36px}
 .lym{list-style:none;margin:8px 0 12px;padding:0} .lym li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;font-size:16px} .lym li:nth-child(odd){background:var(--pn)} .lym li>svg{font-size:19px;color:var(--mu)} .lym li span{flex:1;font-weight:600} .lym .btn{width:38px;padding:0;justify-content:center}
 body.phone .lyr{grid-template-columns:1fr} body.phone .lyr .seg{flex-wrap:wrap} body.phone .lyr .seg button{flex:1 1 45%}
@@ -1455,7 +1460,7 @@ let WINPG=null;
    윈도우 작업 표시줄을 숨긴 동안 창을 오가는 자리다. 폰에서는 쓰지 않는다 */
 let OSW=[];
 const tbarOn=()=>S.ui.tbar!==false&&!document.body.classList.contains('phone');
-function tbarDraw(){const on=tbarOn(); document.body.classList.toggle('tb',on); const el=$('#tbar'); if(!el||!on) return;
+function tbarDraw(){const on=tbarOn(); document.body.classList.toggle('tb',on); const el=$('#tbar'); {const n=$('#pb-n'); if(n) n.textContent=document.querySelectorAll('.win').length||''} if(!el||!on) return;
   const ws=[...document.querySelectorAll('.win')], top=Math.max(0,...ws.map(w=>+w.style.zIndex||0)), d=new Date();
   $('#tb-wins').innerHTML=ws.map(w=>{const k=w.id.slice(2), a=APPS[k]; return a?`<button data-w="${k}" class="${(+w.style.zIndex||0)===top?'on':''}" title="${a[0]}">${ic(a[1])}<span>${a[0]}</span><i data-x="${k}" title="닫기" aria-label="${a[0]} 닫기">×</i></button>`:''}).join('');
   $('#tb-os').innerHTML=OSW.map(o=>`<button data-h="${esc(o.h)}" title="${esc(o.t)} — 눌러서 이 창으로"><em>${esc(([...String(o.n||o.t)][0]||'?').toUpperCase())}</em><span>${esc(o.t)}</span></button>`).join('');
@@ -1468,6 +1473,24 @@ async function osPoll(){if(!isWin||document.hidden||!tbarOn()||!WINPG||!(WINPG.v
     if(w){const q=$('#w-'+w.dataset.w); if(q) q.style.zIndex=++z; return tbarDraw()}
     if(h) return hp('/focus?h='+encodeURIComponent(h.dataset.h),3000).then(r=>{if(!r||!r.ok) toast('그 창으로 넘어가지 못했습니다'); setTimeout(osPoll,600)}); if(e.target.closest('#tb-tray')) return openApp('shift')};
   new MutationObserver(()=>tbarDraw()).observe(stage,{childList:true}); addEventListener('pointerup',()=>setTimeout(tbarDraw,0)); setInterval(tbarDraw,15000); setInterval(osPoll,4000); setTimeout(tbarDraw,0)}
+/* 폰 · 탭용 아래 고정 줄: 안드로이드의 세 단추(최근 · 홈 · 뒤로) 자리를 0mile 것이 맡는다.
+   뒤로 = 맨 위에 뜬 것부터 하나씩 닫기, 홈 = 모두 닫고 달력으로, 창 = 열려 있는 0mile 창 고르기. 안드로이드의 뒤로 가기(단추 · 쓸어넘기기)도 같은 일을 한다 */
+function goBack(){if($('#cm')){ctxOff(); return true} if($('#imgv')){$('#imgv').remove(); return true} if($('#pal').classList.contains('on')){palOff(); return true}
+  for(const id of ['#inst','#iv','#veil']) if($(id).classList.contains('on')){id==='#veil'?shut():$(id).classList.remove('on'); return true}
+  if(document.body.classList.contains('drawer')){document.body.classList.remove('drawer'); return true}
+  const ws=[...document.querySelectorAll('.win')].sort((a,b)=>b.style.zIndex-a.style.zIndex); if(ws[0]){ws[0].remove(); return true}
+  if(MAINV!=='cal'){VM[TAB]='cal'; CALK=TAB; mainView('cal'); return true} return false}
+function goHome(){ctxOff(); const v=$('#imgv'); if(v) v.remove(); palOff(); for(const id of ['#inst','#iv']) $(id).classList.remove('on'); if($('#veil').classList.contains('on')) shut(); document.body.classList.remove('drawer'); document.querySelectorAll('.win').forEach(w=>w.remove()); if(MAINV!=='cal'){VM[TAB]='cal'; CALK=TAB; mainView('cal')} $('#tw').click()}
+{const el=document.createElement('div'); el.id='pbar'; el.setAttribute('role','toolbar'); el.setAttribute('aria-label','0mile 아래 줄');
+  el.innerHTML=`<button data-p="wins" aria-label="열린 창"><b>|||</b><span id="pb-n"></span></button><button data-p="menu" aria-label="메뉴">${ic('menu')}</button><button data-p="home" class="hm" aria-label="홈"><b>0m</b></button><button data-p="add" aria-label="일정 추가">${ic('plus')}</button><button data-p="back" aria-label="뒤로">${ic('l')}</button>`; stage.appendChild(el);
+  el.onclick=e=>{const b=e.target.closest('[data-p]'); if(!b) return; const a=b.dataset.p; if(a==='back'){if(!goBack()) toast('닫을 것이 없습니다'); return} if(a==='home') return goHome(); if(a==='menu') return document.body.classList.toggle('drawer'); if(a==='add') return $('#add').click();
+    const ws=[...document.querySelectorAll('.win')]; if(!ws.length) return palOn(); ctxMenu(e,ws.map(w=>{const k=w.id.slice(2), ap=APPS[k]||['창','file']; return [ap[1],ap[0],()=>{w.style.zIndex=++z; tbarDraw()}]}).concat(['-',['x','모두 닫기',()=>{ws.forEach(w=>w.remove())},'dan']]))};
+  // 안드로이드 뒤로 가기: 앱을 나가지 않고 0mile 안에서 하나씩 닫는다. 닫을 것이 없을 때 한 번 더 누르면 나간다
+  let exitAt=0; const arm=()=>{try{history.pushState({zm:1},'')}catch(e){}}; if(/Android|iPhone|iPad/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches){arm();
+    addEventListener('popstate',()=>{if(goBack()) return arm(); if(Date.now()-exitAt<2200) return history.back(); exitAt=Date.now(); toast('한 번 더 누르면 0mile 을 나갑니다'); arm()})}
+  // 폰에서 화면을 가득 쓰게: 처음 누를 때 전체 화면을 청한다(안드로이드 아래 줄이 가려진다). 자판이 올라올 때 다시 보이는 것은 안드로이드가 정한 일이라 막을 수 없다
+  let fAsk=false; const full=()=>{if(fAsk||!document.body.classList.contains('phone')||document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches||S.ui.pfull===false) return; const r=document.documentElement.requestFullscreen; fAsk=true; if(r) try{r.call(document.documentElement,{navigationUI:'hide'}).catch(()=>{})}catch(e){}};
+  addEventListener('pointerup',full,{passive:true})}
 async function winCheck(){if(!isWin) return winPaint(); const pg=await hp('/ping',1500), ok=!!pg; document.body.classList.toggle('oscur',!!(pg&&pg.cur)); WINPG=pg||null; if(!pg&&OSW.length){OSW=[]; tbarDraw()}   // 윈도우 전체 커서 포인트가 켜져 있으면 화면 안의 것은 숨긴다(겹쳐 보이지 않게)
   if(ok!==winOk||!$('#wnb').innerHTML){winOk=ok; winPaint()} if(ok&&!S.ui.helper){S.ui.helper=true; save(); dockDraw()}}
 $('#wnb').onclick=async()=>{if(winOk) return toast('이 컴퓨터와 연결돼 있습니다'); toast('연결하는 중…'); winTried=true; winOk=await hpUp(); winPaint(); if(winOk){if(!S.ui.helper){S.ui.helper=true;save();dockDraw()} toast('이 컴퓨터와 연결됐습니다')} else needSetup('윈도우')};
