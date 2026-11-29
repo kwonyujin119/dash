@@ -146,6 +146,8 @@ function Invoke-GmUnsplit { [GmWin]::Unsplit((Get-GmSelf)) }
   $script = Join-Path $dir 'hotkey.ps1'
   $body = @'
 . (Join-Path $PSScriptRoot 'gm.ps1')
+# start the helper the 0mile page talks to (file search, "Windows connected" light). It quits by itself if one is already running.
+try { Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'search.ps1') + '"') -WindowStyle Hidden } catch {}
 Add-Type @"
 using System; using System.Runtime.InteropServices;
 public class GmHotkey {
@@ -296,7 +298,6 @@ $last = Get-Date
 while ($listener.IsListening) {
   $task = $listener.GetContextAsync()
   while (-not $task.Wait(1000)) {
-    if ($state.done -and ((Get-Date) - $last).TotalMinutes -gt 30) { $listener.Stop(); exit }   # idle: quit
   }
   $ctx = $task.Result
   $last = Get-Date
@@ -342,6 +343,7 @@ while ($listener.IsListening) {
   $sbody = $sbody.Replace('__ORIGIN__', ([Uri]$url).GetLeftPart([UriPartial]::Authority))
   [IO.File]::WriteAllText($search, $sbody, $utf8)
   Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*0mile\search.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+  Start-Process -FilePath $psExe -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $search + '"') -WindowStyle Hidden   # start it now; from the next sign-in hotkey.ps1 starts it
 
   # ---- 2) zeromile:// -> split / unsplit / search helper / This PC / KakaoTalk (these only) ----
   $launch = Join-Path $dir 'launch.ps1'
@@ -383,6 +385,7 @@ if ($name -eq 'split') { Invoke-GmSplit } else { Invoke-GmUnsplit }
   Write-Host '        HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced 의 DisabledHotkeys 에서 D 를 지우고 다시 로그인하세요.'
   Write-Host '  [완료] 0mile 의 전체 화면 켜기 · 내컴퓨터 · 카카오톡 · 컴퓨터 전체 파일 찾기가 연결됐습니다.' -ForegroundColor Green
   Write-Host ''
+  Write-Host '  [완료] 윈도우 연결은 로그인하면 스스로 켜집니다(화면에 「윈도우 연결됨」).' -ForegroundColor Green
   if ($vbsOk) { Write-Host '  [완료] 파워쉘 창이 보이지 않게 실행합니다.' -ForegroundColor Green } else { Write-Host '  [참고] 이 PC 는 VBScript 가 막혀 있어, 실행할 때 파워쉘 창이 잠깐 보일 수 있습니다.' -ForegroundColor Yellow }
   Write-Host '  참고: 전체 화면을 켜면 작업 표시줄이 자동 숨김으로 바뀌고, 끄면 원래대로 돌아옵니다.'
   Write-Host '  지우려면: 시작프로그램 폴더(Win+R -> shell:startup)의 [0mile hotkey] 를 지우고,'
