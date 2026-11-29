@@ -429,7 +429,7 @@ fit(); addEventListener('resize',()=>{const n=ND; fit(); if(n!==ND){wk=anchor(ND
 const KEY='gm0.v1';
 let S={ev:[],trash:[],folders:[{id:'f0',name:'내 문서'}],notes:[],ui:{col:false,pin:false},links:{dpv:'https://kwonyujin119.github.io/test0/',testall:'https://github.com/kwonyujin119/testall'},shift:{pat:'당,비,휴',base:'2026-01-01'}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null'); if(j) S=Object.assign(S,j,{ui:Object.assign(S.ui,j.ui)})}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장하지 못했습니다 (브라우저 저장 공간 확인)')}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장하지 못했습니다 (브라우저 저장 공간 확인)')} if(typeof syncSoon==='function') syncSoon()};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let tt; function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
 
@@ -560,8 +560,9 @@ let FILES=[]; const URLS={};
 const DB=new Promise((res,rej)=>{const r=indexedDB.open('gm0',2);r.onupgradeneeded=()=>{for(const n of ['files','roots']) if(!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n,{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const txs=(st,mode,fn)=>DB.then(db=>new Promise((res,rej)=>{const t=db.transaction(st,mode),q=fn(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)}));
 const tx=(mode,fn)=>DB.then(db=>new Promise((res,rej)=>{const t=db.transaction('files',mode),q=fn(t.objectStore('files'));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)}));
-const fPut=o=>tx('readwrite',s=>s.put(o)), fDel=id=>tx('readwrite',s=>s.delete(id));
-tx('readonly',s=>s.getAll()).then(a=>{FILES=a||[];refresh()}).catch(()=>{});
+const fPut=o=>{syncSoon(); return tx('readwrite',s=>s.put(o))}, fDel=id=>{syncSoon(); return tx('readwrite',s=>s.delete(id))};
+let filesReady=false, filesBroken=false;
+tx('readonly',s=>s.getAll()).then(a=>{FILES=a||[];filesReady=true;refresh();syncSoon()}).catch(()=>{filesBroken=true});
 const urlOf=o=>URLS[o.id]||(URLS[o.id]=URL.createObjectURL(o.blob));
 const sz=n=>n<1024?n+'B':n<1048576?Math.round(n/1024)+'KB':(n/1048576).toFixed(1)+'MB';
 const pick=(accept,cb)=>{const i=document.createElement('input');i.type='file';i.multiple=true;if(accept)i.accept=accept;i.onchange=()=>cb([...i.files]);i.click()};
@@ -604,7 +605,7 @@ function iconFor(k){const u=S.links[k]; if(!u) return ''; if(KICON[k]) return KI
   if(!icoBusy[k]){icoBusy[k]=1; findIcon(u).catch(()=>'').then(i=>{delete icoBusy[k]; S.ico=S.ico||{}; S.ico[k]={u,i:okIco(i)?i:''}; save(); refresh()})} return ''}
 const KL=[['dpv','DPV'],['testall','testall'],['photo','유진아름사진저장소'],['p47','47플랫폼'],['p41','41플랫폼']];
 const FF=[['dl','다운로드','정리 전'],['work','작업중',''],['done','정리','']];
-const live=f=>FILES.filter(x=>x.f===f&&!x.del).sort((a,b)=>b.at-a.at);
+const live=f=>FILES.filter(x=>x.f===f&&!x.del&&x.blob).sort((a,b)=>b.at-a.at);
 /* 교대근무 */
 const SHC={당:['#2457D6','#E9EFFC'],주:['#B26B00','#FDF3DC'],야:['#5B4BD6','#EFEBFE'],비:['#64708A','#EDEFF3'],휴:['#0F9D6B','#E4F5EE']}, PRE=['당,비,휴','주,야,비,휴'];
 const pat=()=>S.shift.pat.split(',').map(x=>x.trim().slice(0,2)).filter(Boolean).slice(0,60);
@@ -626,6 +627,7 @@ const RENDER={
       <dt>팀 일정표</dt><dd>${SAIL.sched?`담당자가 「${esc(me.name)}」인 ${sch.length}건 표시`:'조회 PIN 이 없어 가져오지 않음'}</dd></dl>
       ${SAIL.sched?'':`<form class="sform" data-f="view"><label class="fld" style="grid-column:1/3;margin:0"><span>조회 PIN (팀 일정표까지 가져오려면)</span><input name="vp" type="password" inputmode="numeric" autocomplete="off" maxlength="20" required></label><button class="btn pri">저장</button></form>`}
       <div class="fd-tb" style="margin:14px 0 16px"><button class="btn sm pri" data-a="sync">${ic('back')}지금 새로고침</button><button class="btn sm" data-a="open">SAIL:41 열기</button><span class="sp"></span>${SAIL.own?`<button class="btn sm dan" data-a="off">연동 끊기</button>`:''}</div>
+      <h3>기기 간 공유</h3><p style="margin:0 0 10px">${syncLine()}</p><div class="fd-tb" style="margin:0 0 18px"><button class="btn sm" data-a="gsync">${ic('back')}지금 맞추기</button><button class="btn sm" data-a="gtoggle">${S.ui.sync===false?'공유 켜기':'공유 끄기'}</button></div>
       <h3>다가오는 일정</h3>${up.length?`<ul class="rows">${up.map(x=>`<li data-id="sail:${x.i}" style="cursor:pointer">${ic(x.k==='p'?'note':'cal')}<span class="t">${esc(x.t)}</span><small>${x.d.slice(5).replace('-','/')}${x.s!=null?' '+hm(x.s):''} · ${x.k==='p'?'개인업무':'일정표'}</small></li>`).join('')}</ul>`:'<div class="none" style="padding:24px 0">다가오는 일정이 없습니다</div>'}`
     :`<div class="note" style="margin-bottom:18px">이 브라우저에서 SAIL:41 개인업무에 로그인해 두면 자동으로 연동됩니다. 아니면 아래에 넣으세요.</div>
       ${SAIL.err?`<p style="color:var(--rd);font-weight:700">${esc(SAIL.err)}</p>`:''}
@@ -640,7 +642,8 @@ const RENDER={
     <h3>윈도우 연결 (한 번만)</h3><p>아래 파일을 받아 한 번 실행하면 ① 윈도우 + Shift + D 로 0mile 과 클로드가 좌우로 열리고 ② 전체 화면 켜기 · 내컴퓨터 · 카카오톡 · 컴퓨터 전체 파일 찾기가 이 컴퓨터와 이어집니다.</p><p><a class="btn sm pri" href="install/0mile-setup.cmd" download>윈도우 연결 설정 파일 받기</a></p>
     <h3>커서 포인트</h3><p><button class="btn sm" data-a="spot">${S.ui.spot!==false?'커서 포인트 끄기':'커서 포인트 켜기'}</button></p>
     <h3>잠금 코드</h3><p>30분마다 코드 입력 창이 뜹니다. 화면 가림용이며, 공개된 코드라 보안 장치는 아닙니다.</p>
-    <h3>내 자료 모두 지우기</h3><p>이 브라우저에 저장된 업무 · 메모 · 파일 · 그림 · 연동 정보 · 연결한 폴더 목록을 한 번에 지웁니다. 컴퓨터의 실제 파일은 지워지지 않습니다. 되돌릴 수 없습니다.</p><p><button class="btn sm dan" data-a="wipe">${ic('trash')}내 자료 모두 지우기</button></p>
+    <h3>기기 간 공유</h3><p>SAIL:41 연동을 하면 메모 · 폴더의 파일 · 갤러리 사진이 같은 번호로 연동한 폰과 컴퓨터에서 같이 보입니다. 사진은 줄여서 올리고, 2MB 가 넘는 파일은 그 기기에만 남습니다. 끄고 켜는 곳은 「SAIL:41 연동」 창입니다.</p>
+    <h3>내 자료 모두 지우기</h3><p>이 브라우저에 저장된 업무 · 메모 · 파일 · 그림 · 연동 정보 · 연결한 폴더 목록을 한 번에 지웁니다. 컴퓨터의 실제 파일은 지워지지 않습니다. 기기 간 공유로 올라간 사본은 서버에 남아, 다시 연동하면 돌아옵니다. 되돌릴 수 없습니다.</p><p><button class="btn sm dan" data-a="wipe">${ic('trash')}내 자료 모두 지우기</button></p>
     <h3>연결되지 않는 것</h3><p>「폴더」의 다운로드는 윈도우 다운로드 폴더와 자동으로 이어지지 않습니다.</p>
     <h3>저장</h3><p>업무 · 메모 · 파일 · 그림은 이 컴퓨터의 이 브라우저 안에만 저장됩니다.</p>`,
   kfolder:b=>b.innerHTML=`<div class="tiles">${KL.map(([k,n])=>`<div class="tw">${tile(`data-l="${k}"`,'link',S.links[k]?'#2457D6':'#A3ACBD',n,S.links[k]?S.links[k].replace(/^https?:\/\//,''):'주소 없음',iconFor(k))}<button class="btn sm" data-ed="${k}">${S.links[k]?'주소 바꾸기':'주소 넣기'}</button></div>`).join('')}</div>`,
@@ -690,6 +693,7 @@ const ACT={
       if(x.full) hp('/reveal?p='+encodeURIComponent(x.full)).then(r=>{if(!r) toast('탐색기에서 열지 못했습니다')});   // 탐색기에서 그 위치를 연다
       else if(x.h&&x.h.kind==='file') x.h.getFile().then(f=>{const u=URL.createObjectURL(f), l=document.createElement('a'); l.href=u; l.target='_blank'; l.rel='noopener'; if(!/^(image\/|text\/plain|application\/pdf)/.test(f.type)) l.download=f.name; l.click(); setTimeout(()=>URL.revokeObjectURL(u),6e4)}).catch(()=>toast('파일을 열지 못했습니다'))}},
   sail:e=>{const li=e.target.closest('[data-id]'), b=e.target.closest('[data-a]'); if(li) return sailShow(+li.dataset.id.slice(5)); if(!b) return; const a=b.dataset.a;
+    if(a==='gsync') return sync(true); if(a==='gtoggle'){S.ui.sync=S.ui.sync===false; save(); refresh(); if(S.ui.sync!==false) sync(true); return}
     if(a==='sync') sailSync(true); else if(a==='open') ext(SAIL_URL); else if(a==='off'){localStorage.removeItem('gm0.sail.me');localStorage.removeItem('gm0.sail.view');localStorage.removeItem('gm0.sail.cache');SAIL.items=[];SAIL.at=0;SAIL.lock=false;sailSync()}},
   kfolder:e=>{const ed=e.target.closest('[data-ed]'), l=e.target.closest('[data-l]'); if(ed) return setLink(ed.dataset.ed); if(l){const u=S.links[l.dataset.l]; u?ext(u):setLink(l.dataset.l)}},
   tools:e=>{const b=e.target.closest('[data-app]'); if(b) openApp(b.dataset.app)},
@@ -879,6 +883,66 @@ function sailShow(i){const x=SAIL.items[i]; if(!x) return; const row=(k,v)=>v?`<
 $('#iv').addEventListener('mousedown',e=>{if(e.target.id==='iv')e.currentTarget.classList.remove('on')});
 $('#slb').onclick=()=>openApp('sail');
 SAIL.me=sailMe(); sailSync(); setInterval(()=>sailSync(),3e5);
+
+/* ── 기기 간 공유: 메모 · 메모 묶음 · 폴더 파일 · 갤러리 사진을 SAIL:41 DB(ictc_gm_*)에 맞춘다. 내 번호 + 비밀번호로만 읽고 쓴다 ──
+   방식: 항목마다 「마지막으로 맞춘 내용의 지문」을 기억해 두고, 지금 내용과 다르면 올리고, 서버 것이 바뀌었으면 받는다. 둘 다 바뀌었으면 이 기기 것을 남긴다. */
+const SY=Object.assign({acct:'',since:'',h:{},b:{}},lsj('gm0.sync')||{}), SYN={busy:false,at:0,err:'',up:0,down:0,skip:0,timer:0,hold:0,again:false};
+const sySave=()=>{try{localStorage.setItem('gm0.sync',JSON.stringify(SY))}catch(e){}};
+const canon=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]]));
+const syHash=(kind,data)=>lockHash(kind+canon(data));
+const syncable=o=>!!o.blob&&(o.size<=2e6||/^image\//.test(o.type));
+function syLocal(){const m={};
+  for(const f of S.folders) m['d:'+f.id]={kind:'nfolder',data:{name:String(f.name||'')}};
+  for(const n of S.notes) m['n:'+n.id]={kind:'note',data:{f:String(n.f||'f0'),t:String(n.t||''),b:String(n.b||''),at:+n.at||0}};
+  if(filesReady) for(const o of FILES) if(SY.b[o.id]!=='x'&&(o.need||syncable(o))) m['f:'+o.id]={kind:'file',data:{name:String(o.name||''),type:String(o.type||''),size:+o.size||0,at:+o.at||0,f:String(o.f||'dl'),del:+o.del||0}};
+  for(const k in m) m[k].hash=syHash(m[k].kind,m[k].data); return m}
+function syApply(r){const id=r.id.slice(2), d=r.data||{};
+  if(r.kind==='nfolder'){const f=S.folders.find(x=>x.id===id); if(f) f.name=d.name; else S.folders.push({id,name:d.name||'묶음'})}
+  else if(r.kind==='note'){const n=S.notes.find(x=>x.id===id), v={id,f:d.f||'f0',t:d.t||'',b:d.b||'',at:+d.at||Date.now()}; if(n) Object.assign(n,v); else S.notes.unshift(v)}
+  else if(r.kind==='file'){let o=FILES.find(x=>x.id===id); if(!o){o={id,blob:null,need:true}; FILES.push(o)} Object.assign(o,{name:d.name||'파일',type:d.type||'',size:+d.size||0,at:+d.at||Date.now(),f:d.f||'dl'}); if(d.del) o.del=+d.del; else delete o.del; tx('readwrite',st=>st.put(o)).catch(()=>{})}}
+function syRemove(id){const k=id.slice(2);
+  if(id[0]==='n') S.notes=S.notes.filter(x=>x.id!==k);
+  else if(id[0]==='d'){if(k!=='f0'){S.notes.forEach(n=>{if(n.f===k) n.f='f0'}); S.folders=S.folders.filter(x=>x.id!==k); if(selF===k) selF='f0'}}
+  else if(id[0]==='f'){const o=FILES.find(x=>x.id===k); if(o){FILES=FILES.filter(x=>x!==o); tx('readwrite',st=>st.delete(k)).catch(()=>{}); if(URLS[k]){URL.revokeObjectURL(URLS[k]);delete URLS[k]} if(selG===k) selG=null}}}
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]||''); r.onerror=()=>rej(r.error); r.readAsDataURL(blob)});
+async function syShrink(o){if(!/^image\/(jpeg|png|webp|bmp)/.test(o.type)||o.size<=6e5) return o.blob;   // 큰 사진은 긴 변 1920 으로 줄여서 올린다
+  try{const bm=await createImageBitmap(o.blob), k=Math.min(1,1920/Math.max(bm.width,bm.height)), c=document.createElement('canvas'); c.width=Math.round(bm.width*k); c.height=Math.round(bm.height*k); c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    const out=await new Promise(r=>c.toBlob(r,'image/jpeg',.82)); return out&&out.size<o.blob.size?out:o.blob}catch(e){return o.blob}}
+const syncSoon=()=>{if(SYN.busy){SYN.again=true;return} clearTimeout(SYN.timer); SYN.timer=setTimeout(()=>sync(),2000)};
+function syncLine(){const me=sailMe(); if(!me) return 'SAIL:41 연동을 하면 켜집니다.'; if(S.ui.sync===false) return '꺼져 있습니다. 메모 · 파일 · 사진이 이 기기에만 저장됩니다.';
+  return (SYN.err?`<b style="color:var(--rd)">${esc(SYN.err)}</b>`:SYN.busy?'맞추는 중…':SYN.at?`${ago(SYN.at)} 맞춤`:'곧 맞춥니다')+` · 메모 ${S.notes.length}개, 파일 · 사진 ${FILES.filter(o=>!o.del&&o.blob).length}개`+(SYN.skip?` · ${SYN.skip}개는 너무 커서 이 기기에만 있음`:'')}
+async function sync(manual){const me=sailMe(); if(!me||S.ui.sync===false||SYN.busy||locked()) return; if(!manual&&Date.now()<SYN.hold) return; if(!filesReady&&!filesBroken){return syncSoon()}
+  SYN.busy=true; SYN.again=false; const P={p_id:me.id,p_pin:me.pin}; let touched=false;
+  try{if(SY.acct!==me.id){Object.assign(SY,{acct:me.id,since:'',h:{},b:{}})}
+    // 1) 받기 (조금 겹쳐서 다시 받는다: 다른 기기가 올리는 중이던 것을 놓치지 않게)
+    const since=SY.since?new Date(Date.parse(SY.since)-60000).toISOString():null, rows=await sailRpc('ictc_gm_pull',Object.assign({p_since:since},P))||[]; let maxT=SY.since, loc=syLocal();
+    for(const r of rows){if(!maxT||Date.parse(r.updated_at)>Date.parse(maxT)) maxT=r.updated_at; if(r.id[0]==='f'&&!filesReady) continue;
+      const l=loc[r.id], known=SY.h[r.id];
+      if(r.deleted){if(l&&l.hash===known){syRemove(r.id); delete SY.h[r.id]; touched=true; SYN.down++} else if(!l) delete SY.h[r.id]; continue}
+      const rh=syHash(r.kind,r.data||{});
+      if(!l){if(known===rh) continue; syApply(r); SY.h[r.id]=rh; touched=true; SYN.down++}        // known===rh: 이 기기에서 지운 것 → 아래에서 지움을 올린다
+      else if(l.hash===rh) SY.h[r.id]=rh;
+      else if(l.hash===known){syApply(r); SY.h[r.id]=rh; touched=true; SYN.down++}}                 // 이 기기는 그대로, 서버가 바뀜 → 받는다
+    if(touched){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+    // 2) 올리기: 파일 내용 먼저, 그다음 항목
+    loc=syLocal(); const items=[]; SYN.skip=0;
+    for(const id in loc){if(SY.h[id]===loc[id].hash) continue;
+      if(id[0]==='f'){const o=FILES.find(x=>x.id===id.slice(2)); if(o&&o.blob&&!SY.b[o.id]){const bl=await syShrink(o); if(bl.size>2e6){SY.b[o.id]='x'; continue} await sailRpc('ictc_gm_blob_put',Object.assign({p_blob_id:id,p_data:await b64(bl)},P)); SY.b[o.id]=1}}
+      if(JSON.stringify(loc[id].data).length>60000){SYN.skip++; continue}
+      items.push({id,kind:loc[id].kind,data:loc[id].data})}
+    for(const id in SY.h) if(!loc[id]&&!(id[0]==='f'&&!filesReady)) items.push({id,kind:id[0]==='n'?'note':id[0]==='d'?'nfolder':'file',deleted:true});
+    SYN.skip+=Object.values(SY.b).filter(v=>v==='x').length+(filesReady?FILES.filter(o=>o.blob&&!syncable(o)).length:0);
+    for(let i=0;i<items.length;i+=100){const part=items.slice(i,i+100), t=await sailRpc('ictc_gm_push',Object.assign({p_items:part},P));
+      for(const it of part){if(it.deleted) delete SY.h[it.id]; else SY.h[it.id]=loc[it.id].hash} SYN.up+=part.length; if(t&&(!maxT||Date.parse(t)>Date.parse(maxT))) maxT=t}
+    SY.since=maxT||''; sySave();
+    // 3) 다른 기기가 올린 파일 내용 받기
+    if(filesReady) for(const o of FILES.filter(x=>x.need&&!x.blob)){const d=await sailRpc('ictc_gm_blob_get',Object.assign({p_blob_id:'f:'+o.id},P)); if(!d) continue;
+      o.blob=await (await fetch('data:'+(o.type||'application/octet-stream')+';base64,'+String(d).replace(/\s+/g,''))).blob(); delete o.need; SY.b[o.id]=1; await tx('readwrite',st=>st.put(o)); touched=true}
+    sySave(); SYN.err=''; SYN.at=Date.now(); if(manual) toast('기기 간 공유를 맞췄습니다')}
+  catch(e){const m=String(e.message||e); SYN.err=/USER_/.test(m)?'번호나 비밀번호가 맞지 않습니다':/GM_QUOTA/.test(m)?'공유 저장 공간이 가득 찼습니다':/Could not find|PGRST202|404/.test(m)?'서버 준비 전입니다 (DB 적용 대기)':/Failed to fetch|NetworkError|Load failed/.test(m)?'인터넷 연결을 확인하세요':'맞추지 못했습니다 ('+m.slice(0,40)+')';
+    SYN.hold=Date.now()+(/USER_|Could not find|PGRST202|404|GM_QUOTA/.test(m)?6e5:3e4); sySave(); if(manual) toast(SYN.err)}
+  SYN.busy=false; if(touched){draw()} refresh(); if(SYN.again) syncSoon()}
+setInterval(()=>{if(!document.hidden) sync()},60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden) sync()}); syncSoon();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-SAIL.at>6e4) sailSync()});
 addEventListener('storage',e=>{if(e.key==='ictc.me'||e.key==='ictc.viewPin') sailSync()});
 
