@@ -75,6 +75,8 @@ body.col .brand>div:last-child,body.col .tag,body.col .cap,body.col .mini,body.c
 body.col .nav{margin-top:22px}
 body.col .nav button,body.col .fold{justify-content:center;padding:0}
 body.col .fold{margin-top:auto}
+#fold{margin-top:2px}
+body.col #fold{margin-top:4px}
 
 /* ── 우측 8칸: 스케줄러 ── */
 .main{flex:1;min-width:0;display:flex;flex-direction:column;padding:26px 30px calc(var(--barH) + 14px) 30px;transition:padding .28s}
@@ -252,6 +254,7 @@ body.pin .main{padding-bottom:calc(var(--dockH) + 14px)}
     <nav class="nav" id="nav"></nav>
     <div class="mini"><div class="mini-h"><button id="mp" aria-label="이전 달"></button><span id="mt"></span><button id="mn" aria-label="다음 달"></button></div><div class="mini-g" id="mg"></div></div>
     <div class="today"><div class="cap" style="margin-top:4px" id="tcap">오늘 할 일</div><ul id="tl"></ul></div>
+    <button class="fold" id="fsb" title="전체 화면 켜기/끄기"></button>
     <button class="fold" id="fold" title="메뉴 접기/펴기"></button>
   </aside>
 
@@ -308,7 +311,7 @@ folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2
 calc:'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01',
 trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',cal:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4',
 l:'M15 6l-6 6 6 6',r:'M9 6l6 6-6 6',panel:'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16',
-pin:'M12 17v5M8 3h8l-1 6 3 4H6l3-4z',x:'M6 6l12 12M18 6L6 18',back:'M4 12a8 8 0 1 0 3-6.2M4 4v5h5',note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
+pin:'M12 17v5M8 3h8l-1 6 3 4H6l3-4z',full:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',x:'M6 6l12 12M18 6L6 18',back:'M4 12a8 8 0 1 0 3-6.2M4 4v5h5',note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
 spark:'M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4',image:'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 16l5-5 4 4 3-3 6 6M15.5 8.5h.01',
 globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18',compass:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z',
 monitor:'M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 21h8M12 17v4',chat:'M12 4c5 0 9 3.1 9 7s-4 7-9 7c-.9 0-1.8-.1-2.6-.3L5 20l1-3.6C4.2 15.1 3 13.2 3 11c0-3.9 4-7 9-7z',
@@ -410,12 +413,14 @@ function side(){
 }
 $('#mg').onclick=e=>{const b=e.target.closest('button'); if(b){wk=mon(new Date(b.dataset.d+'T00:00'));draw()}};
 $('#tl').onclick=e=>{const li=e.target.closest('[data-id]'); if(li) li.dataset.id.startsWith('sail:')?sailShow(+li.dataset.id.slice(5)):edit(S.ev.find(x=>x.id===li.dataset.id))};
-function ui(){document.body.classList.toggle('col',!!S.ui.col);document.body.classList.toggle('pin',!!S.ui.pin);$('#fold').innerHTML=ic('panel')+`<span>메뉴 접기</span>`;const p=$('#pinb');if(p)p.classList.toggle('on',S.ui.pin)}
+function ui(){document.body.classList.toggle('col',!!S.ui.col);document.body.classList.toggle('pin',!!S.ui.pin);$('#fold').innerHTML=ic('panel')+`<span>메뉴 접기</span>`;$('#fsb').innerHTML=ic('full')+`<span>${fsOn()?'전체 화면 끄기':'전체 화면 켜기'}</span>`;const p=$('#pinb');if(p)p.classList.toggle('on',S.ui.pin)}
 $('#fold').onclick=()=>{S.ui.col=!S.ui.col;save();ui()};
 
 /* ── 아이콘 20개 ── */
 const ext=u=>window.open(u,'_blank','noopener');
-const needHelper=n=>toast(`${n}: 윈도우 프로그램은 웹 화면에서 바로 열 수 없습니다 (연결 전)`);
+// 내컴퓨터 · 카카오톡: 윈도우 연결 설정 파일(install/0mile-setup.cmd)이 등록한 zeromile:// 로 이 컴퓨터의 프로그램을 연다
+const helper=(n,label)=>{let left=false; const f=()=>{left=true}; addEventListener('blur',f,{once:true}); location.href='zeromile://'+n;
+  setTimeout(()=>{removeEventListener('blur',f); if(left||document.hidden){if(!S.ui.helper){S.ui.helper=true;save();dockDraw()}} else toast(`${label}: 설명서의 「윈도우 연결 설정 파일」을 한 번 실행해야 열립니다`)},2500)};
 const DOCK=[ // [이름, 아이콘, 바탕색, 창 이름 또는 동작, 아이콘색, 연결 전?]
   ['클로드','spark','#D97757',()=>{ // 설치된 클로드 앱을 부른다. 켜져 있으면 그 창이 앞으로 온다
     let left=false; const f=()=>{left=true}; addEventListener('blur',f,{once:true}); location.href='claude://';
@@ -426,10 +431,11 @@ const DOCK=[ // [이름, 아이콘, 바탕색, 창 이름 또는 동작, 아이�
   ['폴더','folder','#E0A21B','files'],
   ['크롬','globe','#1A73E8',()=>{ext('https://www.google.com');toast('지금 쓰는 브라우저의 새 탭으로 엽니다')}],
   ['엣지','compass','#0C8A9E',()=>{if(/Edg\//.test(navigator.userAgent))ext('https://www.bing.com');else{location.href='microsoft-edge:https://www.bing.com';toast('엣지를 여는 중입니다 (윈도우에서만 열립니다)')}}],
-  ['내컴퓨터','monitor','#3B4660',()=>needHelper('내컴퓨터'),'',1],
-  ['카카오톡','chat','#FAE100',()=>needHelper('카카오톡'),'#3A2A00',1],
+  ['내컴퓨터','monitor','#3B4660',()=>helper('mypc','내컴퓨터'),'',1],
+  ['카카오톡','chat','#FAE100',()=>helper('kakao','카카오톡'),'#3A2A00',1],
   ['TOOL 폴더','folder','#5B4BD6','tools']];
-$('#dock').innerHTML=[...Array(20)].map((_,i)=>{const d=DOCK[i];return d?`<button class="slot ${d[5]?'off':''}" data-i="${i}" style="--c:${d[2]}"><i${d[4]?` style="color:${d[4]}"`:''}>${ic(d[1])}</i>${d[0]}</button>`:`<button class="slot add" data-n="${i+1}" aria-label="빈 칸 ${i+1}"><i>${ic('plus')}</i>${i+1}</button>`}).join('')+`<button class="btn pinb" id="pinb" title="아이콘 줄을 항상 보이게">${ic('pin')}고정</button>`;
+const dockDraw=()=>{$('#dock').innerHTML=[...Array(20)].map((_,i)=>{const d=DOCK[i];return d?`<button class="slot ${d[5]&&!S.ui.helper?'off':''}" data-i="${i}" style="--c:${d[2]}"><i${d[4]?` style="color:${d[4]}"`:''}>${ic(d[1])}</i>${d[0]}</button>`:`<button class="slot add" data-n="${i+1}" aria-label="빈 칸 ${i+1}"><i>${ic('plus')}</i>${i+1}</button>`}).join('')+`<button class="btn pinb" id="pinb" title="아이콘 줄을 항상 보이게">${ic('pin')}고정</button>`; const pb=$('#pinb'); if(pb) pb.classList.toggle('on',!!S.ui.pin)};
+dockDraw();
 $('#dock').onclick=e=>{const b=e.target.closest('button'); if(!b) return;
   if(b.id==='pinb'){S.ui.pin=!S.ui.pin;save();ui();$('#dockwrap').classList.remove('open');return}
   if(b.dataset.i){const a=DOCK[b.dataset.i][3]; typeof a==='string'?openApp(a):a()} else toast(`${b.dataset.n}번 칸은 아직 비어 있습니다`)};
@@ -509,9 +515,10 @@ const RENDER={
     <h3>화면 구성</h3><p>왼쪽 2칸은 메뉴, 오른쪽 8칸은 개인 업무표입니다. 메뉴는 왼쪽 아래 「메뉴 접기」로 접습니다.</p>
     <h3>아이콘 20개</h3><p>화면 맨 아래 줄에 마우스를 올리면 뜹니다. 「고정」을 누르면 항상 보입니다. 1~10번이 배치돼 있고 11~20번은 비어 있습니다.</p>
     <h3>SAIL:41 연동</h3><p>SAIL:41 의 내 개인업무(기한)와 내가 담당인 팀 일정이 업무표에 점선 테두리로 함께 보입니다. 보기 전용입니다.</p>
-    <h3>연결 전인 것</h3><p>내컴퓨터 · 카카오톡은 윈도우 프로그램이라 웹 화면에서 바로 열 수 없습니다. 「폴더」의 다운로드도 윈도우 다운로드 폴더와 자동으로 이어지지 않습니다.</p>
-    <h3>저장</h3><p>업무 · 메모 · 파일 · 그림은 이 컴퓨터의 이 브라우저 안에만 저장됩니다.</p>
-    <h3>윈도우 + Shift + D 로 열기</h3><p>아래 파일을 받아 한 번 실행하면, 그 뒤로는 단축키로 열립니다.</p><a class="btn sm" href="install/0mile-hotkey.cmd" download>단축키 설정 파일 받기</a>`,
+    <h3>전체 화면</h3><p>화면을 처음 누르는 순간 윈도우 작업 표시줄까지 가립니다. 끄려면 왼쪽 아래 「전체 화면 끄기」를 누르거나 Esc 를 길게 누릅니다.</p>
+    <h3>윈도우 연결 (한 번만)</h3><p>아래 파일을 받아 한 번 실행하면 ① 윈도우 + Shift + D 로 0mile 이 전체 화면으로 열리고 ② 내컴퓨터 · 카카오톡 아이콘이 이 컴퓨터의 프로그램을 엽니다.</p><p><a class="btn sm pri" href="install/0mile-setup.cmd" download>윈도우 연결 설정 파일 받기</a></p>
+    <h3>연결되지 않는 것</h3><p>「폴더」의 다운로드는 윈도우 다운로드 폴더와 자동으로 이어지지 않습니다.</p>
+    <h3>저장</h3><p>업무 · 메모 · 파일 · 그림은 이 컴퓨터의 이 브라우저 안에만 저장됩니다.</p>`,
   kfolder:b=>b.innerHTML=`<div class="tiles">${KL.map(([k,n])=>`<div class="tw">${tile(`data-l="${k}"`,'link',S.links[k]?'#2457D6':'#A3ACBD',n,S.links[k]?S.links[k].replace(/^https?:\/\//,''):'주소 없음',iconFor(k))}<button class="btn sm" data-ed="${k}">${S.links[k]?'주소 바꾸기':'주소 넣기'}</button></div>`).join('')}</div>`,
   tools:b=>b.innerHTML=`<div class="tiles">${['calc','notes','shift'].map(k=>tile(`data-app="${k}"`,APPS[k][1],APPS[k][2],APPS[k][0])).join('')}</div>`,
   files:b=>{const list=live(selFF), cur=FF.find(f=>f[0]===selFF);
@@ -600,6 +607,14 @@ addEventListener('keydown',e=>{
   const w=$('#w-calc'); if(!w||e.target.matches('input,textarea,select')||$('#veil').classList.contains('on')||e.ctrlKey||e.metaKey||e.altKey) return;
   if([...document.querySelectorAll('.win')].some(x=>+x.style.zIndex>+w.style.zIndex)) return;
   const k={'*':'×','/':'÷','-':'−','Enter':'=','Backspace':'⌫','Delete':'C'}[e.key]||e.key; if(/^[\d.+=%×÷−⌫C]$/.test(k)){e.preventDefault();ckey(k)}});
+
+/* ── 전체 화면: 처음 누르는 순간 윈도우 작업 표시줄까지 가린다 (브라우저가 누르기 전에는 허용하지 않음) ── */
+let fsHold=false;
+function fsOn(){return !!document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches}
+async function goFs(){try{await document.documentElement.requestFullscreen({navigationUI:'hide'}); if(navigator.keyboard&&navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(()=>{})}catch(e){}}
+for(const t of ['pointerdown','keydown']) addEventListener(t,e=>{if(S.ui.fs!==false&&!fsHold&&!fsOn()&&!$('#inst').classList.contains('on')&&!e.target.closest('#fsb')) goFs()},true);
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement) fsHold=true; ui()});
+$('#fsb').onclick=()=>{if(document.fullscreenElement){S.ui.fs=false;save();document.exitFullscreen()} else{S.ui.fs=true;fsHold=false;save();goFs()}};
 
 /* ── SAIL:41 연동: test2 의 내 개인업무 · 내 담당 일정을 읽어 업무표에 보여 준다 (읽기 전용) ── */
 const SAIL_URL='/test2/', TAGC={교육:'edu',회의:'meet',출장:'trip',방문:'trip',평가:'work'};
