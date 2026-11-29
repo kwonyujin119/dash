@@ -580,6 +580,9 @@ const stage=$('#stage'); let K=1, SW=1920, SH=1080, ND=7;
 function fit(){const iw=document.documentElement.clientWidth||innerWidth, ih=document.documentElement.clientHeight||innerHeight; let k=Math.min(iw/960,ih/1080); if(k<.68) k=iw<ih?iw/480:ih/720;
   K=k; SW=Math.min(1920,Math.round(iw/k)); SH=Math.round(ih/k); stage.style.width=SW+'px'; stage.style.height=SH+'px'; stage.style.transform=`translate(${(iw-SW*k)/2}px,0) scale(${k})`;
   const b=document.body, ph=SW<700; b.classList.toggle('narrow',SW<1500); b.classList.toggle('phone',ph); if(!ph) b.classList.remove('drawer'); ND=ph?3:7; b.style.setProperty('--nd',ND)}
+// 무대는 굴러가면 안 된다: 안쪽 요소에 초점이 가면서 브라우저가 무대를 밀어 버리는 것을 되돌린다
+for(const el of [stage,document.documentElement,document.body]) el.addEventListener('scroll',()=>{if(el.scrollLeft||el.scrollTop){el.scrollLeft=0; el.scrollTop=0}},{passive:true});
+addEventListener('scroll',()=>{if(scrollX||scrollY) scrollTo(0,0)},{passive:true});
 fit(); addEventListener('resize',()=>{const n=ND; fit(); if(n!==ND){wk=anchor(ND===3?new Date():wk)} ui(); draw()});
 
 /* ── 저장 (이 브라우저 안에만 저장된다) ── */
@@ -914,7 +917,7 @@ function picMove(o,alb){if(!o) return; if(alb) o.g=alb; else delete o.g; o.at=o.
 function ctxMenu(e,items){ctxOff(); const m=document.createElement('div'); m.className='cm'; m.id='cm'; m.setAttribute('role','menu');
   m.innerHTML=items.map((x,i)=>x==='-'?'<hr>':`<button role="menuitem" data-i="${i}" class="${x[3]||''}">${ic(x[0])}<span>${esc(x[1])}</span></button>`).join(''); stage.appendChild(m);
   const sr=stage.getBoundingClientRect(), x=(e.clientX-sr.left)/K, y=(e.clientY-sr.top)/K; m.style.left=Math.max(6,Math.min(SW-m.offsetWidth-6,x))+'px'; m.style.top=Math.max(6,Math.min(SH-m.offsetHeight-6,y))+'px';
-  m.onclick=ev=>{const b=ev.target.closest('[data-i]'); if(!b) return; const it=items[+b.dataset.i]; ctxOff(); it[2]()}; const f=m.querySelector('button'); if(f) f.focus()}
+  m.onclick=ev=>{const b=ev.target.closest('[data-i]'); if(!b) return; const it=items[+b.dataset.i]; ctxOff(); it[2]()}; const f=m.querySelector('button'); if(f) f.focus({preventScroll:true})}
 function ctxOff(){const m=$('#cm'); if(m) m.remove()}
 addEventListener('pointerdown',e=>{if(!e.target.closest('#cm')) ctxOff()},true); addEventListener('keydown',e=>{if(e.key==='Escape') ctxOff()},true); addEventListener('resize',ctxOff);
 function galleryCtx(e){const pic=e.target.closest('[data-pic]'), alb=e.target.closest('[data-alb]');
