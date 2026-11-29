@@ -158,6 +158,38 @@ body.nd #dockwrap{height:var(--barH)!important} body.nd .dock{transform:translat
 .sbot button.fold{flex:1;margin:0!important;justify-content:center;padding:0;height:44px;gap:7px;font-size:14px;background:var(--side2);color:#C5CCDA}
 .sbot button.fold svg{font-size:19px} .sbot button.fold:hover{background:#2A3449;color:#fff}
 body.col .sbot{flex-direction:column;margin-top:auto} body.col .sbot button.fold{flex:none;height:48px;background:none}
+/* 라이트 모드: 메뉴와 위쪽 아이콘 줄까지 전부 밝게 */
+body:not(.dark){--side:#FFFFFF;--side2:#F1F4F9;--side-ink:#1B2230;--side-mu:#8A93A6}
+body:not(.dark) .side{box-shadow:inset -1px 0 0 var(--ln)}
+body:not(.dark) .nav button{color:#4A5468} body:not(.dark) .nav button:hover{color:var(--ink)}
+body:not(.dark) .nav button.on{background:var(--ac-soft);color:var(--ac)}
+body:not(.dark) .mini-h button:hover,body:not(.dark) .mini-g button:hover{background:#E3E8F0;color:var(--ink)}
+body:not(.dark) .mini-g button{color:#4A5468} body:not(.dark) .mini-g button.out{color:#B9C1CF}
+body:not(.dark) .mini-g button.wk{background:#E3EAFB} body:not(.dark) .mini-g button.td{background:var(--ac);color:#fff}
+body:not(.dark) .mini-g button.has::after{background:var(--ac)} body:not(.dark) .mini-g button.td.has::after{background:#fff}
+body:not(.dark) .today li{color:#4A5468}
+body:not(.dark) .fold:hover{color:var(--ink)}
+body:not(.dark) .sbot button.fold{color:#4A5468} body:not(.dark) .sbot button.fold:hover{background:#E3E8F0;color:var(--ink)}
+body:not(.dark) .sf input{color:var(--ink)} body:not(.dark) .sf button{color:#4A5468} body:not(.dark) .sf:focus-within{box-shadow:inset 0 0 0 2px var(--ac)}
+body:not(.dark) .dock{border-bottom-color:var(--ln)} body:not(.dark) .dots,body:not(.dark) .bar{box-shadow:inset 0 -1px 0 var(--ln)}
+body:not(.dark) .bar{color:#6B7488} body:not(.dark) .bar::before{background:#C2C9D6}
+body:not(.dark) .slot{color:#4A5468} body:not(.dark) .slot:hover{color:var(--ink)}
+body:not(.dark) .slot.add{color:#A3ACBD} body:not(.dark) .slot.add i{border-color:#C9D0DC;color:#A3ACBD}
+body:not(.dark) .slot.add:hover i{border-color:var(--ac);color:var(--ac)}
+body:not(.dark) .ctl button,body:not(.dark) .dx{color:#4A5468} body:not(.dark) .ctl button:hover,body:not(.dark) .dx:hover{background:#E3E8F0;color:var(--ink)}
+body:not(.dark) .ctl button.on{background:var(--ac);color:#fff}
+body:not(.dark) .dot.add::before{border-color:#B9C1CF}
+body:not(.dark).phone.drawer .side{box-shadow:24px 0 60px rgba(16,24,40,.25)}
+/* 움직임: 창이 뜰 때 · 누를 때 · 화면 모드를 바꿀 때만 짧게 */
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.985)}}
+@keyframes fade{from{opacity:0}}
+.win{animation:pop .22s cubic-bezier(.2,.8,.2,1)}
+#veil.on,#iv.on,#inst.on,#lock.on{animation:fade .18s ease-out} #veil.on .dlg,#iv.on .dlg,#inst.on .dlg,#lock.on .dlg{animation:pop .24s cubic-bezier(.2,.8,.2,1)}
+.btn,.nav button,.slot,.sbot button,.ctl button{transition:background-color .15s,color .15s,border-color .15s,transform .12s}
+.btn:active,.nav button:active,.sbot button:active,.ctl button:active{transform:scale(.97)}
+.ev{transition:transform .15s,box-shadow .15s,filter .15s} .ev:hover{transform:translateY(-1px);box-shadow:inset 4px 0 0 var(--c),0 6px 16px rgba(16,24,40,.14)}
+.rows li,.tile,.th{transition:background-color .15s,filter .15s,transform .15s} .tile:hover i{transform:translateY(-2px)} .tile i{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+body.theming,body.theming *{transition:background-color .3s,color .3s,border-color .3s,box-shadow .3s!important}
 /* 다크 모드 */
 body.dark{--ink:#E8ECF4;--ink2:#B9C2D2;--mu:#8590A6;--ln:#2A3447;--pn:#0E131C;--wh:#171D29;--ac-soft:#1B2947;--side:#0A0E15;--side2:#161D2A;color-scheme:dark}
 body.dark .btn{background:var(--wh);color:var(--ink);border-color:var(--ln)} body.dark .btn:hover{background:#1F2736;border-color:#3A465D}
@@ -306,7 +338,7 @@ body.phone .acts{flex-wrap:wrap} body.phone .dlg{padding:20px 18px}
 .slot.off i{opacity:.5}
 /* 계산기 */
 .calc{display:flex;flex-direction:column;height:100%;gap:12px}
-.cd{background:var(--side);color:#fff;border-radius:14px;padding:14px 18px;text-align:right;font-variant-numeric:tabular-nums}
+.cd{background:#141A26;color:#fff;border-radius:14px;padding:14px 18px;text-align:right;font-variant-numeric:tabular-nums}
 .cd small{display:block;height:22px;font-size:15px;color:var(--side-mu);overflow:hidden;white-space:nowrap}
 .cd b{display:block;font-size:38px;font-weight:700;overflow:hidden;white-space:nowrap}
 .ck{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -358,7 +390,7 @@ body.narrow #wnb span{display:none}
 .cats input:checked+span{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
 .cats input:focus-visible+span{outline:3px solid #8FB0FF}
 .acts{display:flex;gap:10px;margin-top:20px}
-#toast{position:absolute;left:50%;bottom:60px;transform:translate(-50%,20px);background:var(--side);color:#fff;padding:13px 22px;border-radius:12px;font-size:16.5px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:80;white-space:nowrap}
+#toast{position:absolute;left:50%;bottom:60px;transform:translate(-50%,20px);background:#141A26;color:#fff;padding:13px 22px;border-radius:12px;font-size:16.5px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:80;white-space:nowrap}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -545,7 +577,7 @@ $('#tl').onclick=e=>{const li=e.target.closest('[data-id]'); if(li) li.dataset.i
 const navMode=()=>document.body.classList.contains('phone')?'pin':S.ui.nav==='dots'?'dots':S.ui.nav===false?'auto':'pin';
 function ui(){const b=document.body, m=navMode(), ph=b.classList.contains('phone'); b.classList.toggle('col',!ph&&(!!S.ui.col||b.classList.contains('narrow'))); b.classList.toggle('pin',m==='pin'); b.classList.toggle('nd',m==='dots'); b.classList.toggle('spot-on',S.ui.spot!==false); b.style.setProperty('--rows',ph?1:Math.ceil(slotN()/10));$('#fold').innerHTML=ic('panel')+`<span>접기</span>`;b.classList.toggle('dark',!!S.ui.dark);$('#thb').innerHTML=ic(S.ui.dark?'sun':'moon')+`<span>${S.ui.dark?'라이트':'다크'}</span>`;$('#fsb').innerHTML=ic('full')+`<span>${fsOn()?'전체 끄기':'전체 화면'}</span>`;for(const [c,k] of [['pin','pin'],['unpin','auto'],['fold','dots']]) document.querySelectorAll(`.ctl [data-c=${c}]`).forEach(x=>x.classList.toggle('on',m===k))}
 $('#fold').onclick=()=>{S.ui.col=!S.ui.col;save();ui()};
-$('#thb').onclick=()=>{S.ui.dark=!S.ui.dark;save();ui()};
+$('#thb').onclick=()=>{document.body.classList.add('theming'); S.ui.dark=!S.ui.dark; save(); ui(); setTimeout(()=>document.body.classList.remove('theming'),400)};
 
 /* ── 아이콘 20개 ── */
 const ext=u=>window.open(u,'_blank','noopener');
