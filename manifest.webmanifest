@@ -25,5 +25,59 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "일정표",
+      "short_name": "일정표",
+      "description": "SAIL:41 일정표 보기",
+      "url": "./?go=schedule",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "주요업무",
+      "short_name": "주요업무",
+      "description": "SAIL:41 주요업무 보기",
+      "url": "./?go=tasks",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "41망",
+      "short_name": "41망",
+      "description": "SAIL:41 채팅 보기",
+      "url": "./?go=chat",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "메모장",
+      "short_name": "메모장",
+      "description": "0mile 메모장",
+      "url": "./?go=notes",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
