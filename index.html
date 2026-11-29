@@ -180,8 +180,7 @@ body.col .sf{padding:0;justify-content:center;background:none;margin-top:18px;ma
 .fr .t{white-space:normal} .fr .t small{display:block;font-weight:500;color:var(--mu);font-size:13.5px;word-break:break-all}
 .fr .t em{display:block;font-style:normal;font-weight:500;color:var(--ink2);font-size:14.5px;margin-top:2px} .fr mark{background:#FFE58A;border-radius:3px;padding:0 2px}
 /* 파일 찾기: 플랫폼 전체 크기, 세 칸(폴더 · 파일 · 내용) */
-.win.full{left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0;border:0;z-index:50!important}
-.win.full .wh{cursor:default}
+.win.full{z-index:50!important}   /* 파일 찾기: 플랫폼 크기로 열리고 끌어서 옮길 수 있다 */
 #w-find .wb{display:flex;flex-direction:column;overflow:hidden;padding:18px 22px 20px}
 .fstat{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;font-size:15px;color:var(--mu);min-height:36px}
 .f3{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.15fr 1.45fr;gap:14px}
@@ -307,7 +306,9 @@ body.phone .acts{flex-wrap:wrap} body.phone .dlg{padding:20px 18px}
 .chip:hover{filter:brightness(.96)} .chip.dn{opacity:.55;text-decoration:line-through}
 .ad small{font-size:13px;color:var(--mu);padding-left:6px}
 .ev.sl{border-style:dashed;border-color:var(--c)}
-#slb i{width:9px;height:9px;border-radius:50%;background:#A3ACBD;font-style:normal}
+#slb i,#wnb i{width:9px;height:9px;border-radius:50%;background:#A3ACBD;font-style:normal;flex:none}
+#wnb.ok i{background:#0F9D6B}
+body.narrow #wnb span{display:none}
 #slb.ok i{background:#0F9D6B} #slb.bad i{background:var(--rd)}
 .kv{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;font-size:16.5px;margin:0 0 16px}
 .kv dt{color:var(--mu);font-weight:600} .kv dd{margin:0}
@@ -355,6 +356,7 @@ body.phone .acts{flex-wrap:wrap} body.phone .dlg{padding:20px 18px}
       <button class="btn sq" id="mb" aria-label="메뉴"></button>
       <h1>개인 업무표<small id="range"></small></h1>
       <span class="sp"></span>
+      <button class="btn" id="wnb" hidden></button>
       <button class="btn" id="slb" title="SAIL:41 연동"></button>
       <button class="btn sq" id="pw" aria-label="이전 주"></button>
       <button class="btn" id="tw">이번 주</button>
@@ -521,7 +523,7 @@ $('#fold').onclick=()=>{S.ui.col=!S.ui.col;save();ui()};
 /* ── 아이콘 20개 ── */
 const ext=u=>window.open(u,'_blank','noopener');
 // 내컴퓨터 · 카카오톡: 윈도우 연결 설정 파일(install/0mile-setup.cmd)이 등록한 zeromile:// 로 이 컴퓨터의 프로그램을 연다
-const helper=(n,label)=>{let left=false; const f=()=>{left=true}; addEventListener('blur',f,{once:true}); location.href='zeromile://'+n;
+const helper=(n,label)=>{let left=false; const f=()=>{left=true}; addEventListener('blur',f,{once:true}); lastProto=Date.now(); location.href='zeromile://'+n;
   setTimeout(()=>{removeEventListener('blur',f); if(left||document.hidden){if(!S.ui.helper){S.ui.helper=true;save();dockDraw()}} else needSetup(label)},2500)};
 function needSetup(label){$('#ivb').innerHTML=`<span class="tagp">윈도우 연결</span><h2>${esc(label)} 연결이 필요합니다</h2>
     <dl><dt>1</dt><dd>아래 「설정 파일 받기」를 누릅니다.</dd><dt>2</dt><dd>받은 파일(0mile-setup.cmd)을 더블클릭해 실행합니다.</dd><dt>3</dt><dd>초록색 [완료]가 나오면 ${esc(label)} 아이콘을 다시 누릅니다.</dd></dl>
@@ -576,8 +578,8 @@ function openApp(k){let w=$('#w-'+k);
   if(!w){w=document.createElement('section');w.className='win';w.id='w-'+k;const[W,H]=WIN[k],n=document.querySelectorAll('.win').length;
     const w2=Math.min(W,SW-(SW<700?12:30)), h2=Math.min(H,SH-150); w.style.cssText=`width:${w2}px;height:${h2}px;left:${Math.max(10,Math.min(SW-w2-10,(SW-w2)/2+n*36))}px;top:${Math.max(120,Math.min(SH-h2-10,(SH-h2)/2-20+n*30))}px`;
     w.innerHTML=`<header class="wh">${ic(APPS[k][1])}<span>${APPS[k][0]}</span><span class="sp"></span><button class="x" aria-label="닫기">${ic('x')}</button></header><div class="wb"></div>`;
-    if(k==='find') w.classList.add('full'); stage.appendChild(w); w.querySelector('.x').onclick=()=>w.remove(); w.addEventListener('pointerdown',()=>w.style.zIndex=++z);
-    const h=w.querySelector('.wh'); h.addEventListener('pointerdown',e=>{if(e.target.closest('.x')||w.classList.contains('full'))return;const x0=e.clientX,y0=e.clientY,l=w.offsetLeft,t=w.offsetTop;h.setPointerCapture(e.pointerId);
+    if(k==='find'){w.classList.add('full'); w.style.cssText=`width:${SW}px;height:${SH}px;left:0;top:0`} stage.appendChild(w); w.querySelector('.x').onclick=()=>w.remove(); w.addEventListener('pointerdown',()=>w.style.zIndex=++z);
+    const h=w.querySelector('.wh'); h.addEventListener('pointerdown',e=>{if(e.target.closest('.x'))return;const x0=e.clientX,y0=e.clientY,l=w.offsetLeft,t=w.offsetTop;h.setPointerCapture(e.pointerId);
       const mv=m=>{w.style.left=Math.min(SW-120,Math.max(120-w.offsetWidth,l+(m.clientX-x0)/K))+'px';w.style.top=Math.min(SH-80,Math.max(0,t+(m.clientY-y0)/K))+'px'};
       h.addEventListener('pointermove',mv);h.addEventListener('pointerup',()=>h.removeEventListener('pointermove',mv),{once:true})});
     const b=w.querySelector('.wb'); b.addEventListener('click',e=>ACT[k]&&ACT[k](e)); if(k==='notes') b.addEventListener('input',noteIn); if(k==='shift') b.addEventListener('change',shiftIn); if(k==='sail') b.addEventListener('submit',sailForm);
@@ -760,9 +762,9 @@ async function grepFile(h,name,kw){try{const ext=(name.split('.').pop()||'').toL
     if(TXT.test(name)){const f=await h.getFile(); if(f.size>3e6) return ''; const buf=await f.arrayBuffer(); let t; try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('euc-kr').decode(buf)} return snip(t,kw)}
     if(ZIPX[ext]){const f=await h.getFile(); if(f.size>4e7) return ''; return snip(await zipText(f,ZIPX[ext]),kw)}}catch(e){} return ''}
 /* 컴퓨터 전체 찾기: 윈도우 연결 설정 파일이 띄우는 찾기 도우미(http://localhost:41041)에 묻는다. 도우미는 이 사이트의 요청에만 답한다 */
-const HP='http://localhost:41041', isWin=/Windows/.test(navigator.userAgent);
+const HP='http://localhost:41041', isWin=/Windows/.test(navigator.userAgent); let lastProto=0;
 async function hp(path,ms){const c=new AbortController(), t=setTimeout(()=>c.abort(),ms||2500); try{const r=await fetch(HP+path,{signal:c.signal,cache:'no-store'}); return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}}
-async function hpUp(){if(await hp('/ping',1200)) return true; if(!isWin) return false; location.href='zeromile://search'; for(let i=0;i<14;i++){await new Promise(r=>setTimeout(r,600)); if(await hp('/ping',1200)) return true} return false}
+async function hpUp(){if(await hp('/ping',1200)) return true; if(!isWin) return false; lastProto=Date.now(); location.href='zeromile://search'; for(let i=0;i<14;i++){await new Promise(r=>setTimeout(r,600)); if(await hp('/ping',1200)) return true} return false}
 async function findRun(q,ask){q=(q||'').trim(); if(!q) return; if(FIND.busy){FIND.stop=true; await FIND.job}
   const R={dirs:[],files:[],hits:[]}, kw=q.toLowerCase(); Object.assign(FIND,{q,res:R,busy:true,stop:false,n:0,msg:''}); refresh();
   FIND.job=(async()=>{
@@ -783,6 +785,15 @@ async function findRun(q,ask){q=(q||'').trim(); if(!q) return; if(FIND.busy){FIN
     FIND.busy=false; FIND.msg=(FIND.stop?'멈춤':'')+(denied?` 허용하지 않은 폴더 ${denied}개 제외`:'')+(!FIND.roots.length?(isWin?'윈도우 연결 설정을 하면 컴퓨터 전체에서 찾습니다. 지금은 연결한 폴더가 없습니다':'이 기기에서는 「폴더 연결」로 고른 폴더 안에서만 찾습니다'):''); refresh()})(); await FIND.job}
 $('#sfi').innerHTML=ic('search'); $('#sf button').innerHTML=ic('search');
 $('#sf').onsubmit=e=>{e.preventDefault(); const q=$('#sq').value.trim(); openApp('find'); if(q){$('#fq-i').value=q; findRun(q,true)} else $('#fq-i').focus()};
+
+/* ── 윈도우 연결 표시: 찾기 도우미가 답하면 「연결됨」. 화면이 열려 있는 동안 30초마다 확인한다 ── */
+let winOk=false, winTried=false;
+function winPaint(){const b=$('#wnb'); b.hidden=!isWin||document.body.classList.contains('phone'); b.className='btn '+(winOk?'ok':''); b.title=winOk?'이 컴퓨터와 연결돼 있습니다':'눌러서 이 컴퓨터와 연결합니다'; b.innerHTML=`<i></i><span>${winOk?'윈도우 연결됨':'윈도우 연결 안 됨'}</span>`}
+async function winCheck(){if(!isWin) return winPaint(); const ok=!!(await hp('/ping',1500)); if(ok!==winOk||!$('#wnb').innerHTML){winOk=ok; winPaint()} if(ok&&!S.ui.helper){S.ui.helper=true; save(); dockDraw()}}
+$('#wnb').onclick=async()=>{if(winOk) return toast('이 컴퓨터와 연결돼 있습니다'); toast('연결하는 중…'); winTried=true; winOk=await hpUp(); winPaint(); if(winOk){if(!S.ui.helper){S.ui.helper=true;save();dockDraw()} toast('이 컴퓨터와 연결됐습니다')} else needSetup('윈도우')};
+// 전에 연결한 적이 있으면, 처음 누르는 순간 도우미를 조용히 깨운다(다른 호출과 겹치지 않게)
+addEventListener('pointerdown',e=>{if(!isWin||winOk||winTried||!S.ui.helper||locked()||e.target.closest('#wnb,#fsb,.slot,.dot')) return; setTimeout(async()=>{if(winOk||winTried||Date.now()-lastProto<2500) return; winTried=true; winOk=await hpUp(); winPaint()},0)},true);
+winPaint(); winCheck(); setInterval(winCheck,30000); document.addEventListener('visibilitychange',()=>{if(!document.hidden) winCheck()});
 
 /* ── 잠금: 30분마다 코드를 넣어야 조작할 수 있다. 화면 가림용(공개 저장소라 보안 장치가 아님) ── */
 const LOCK_MS=18e5, LOCK_KEY='48bf2e27';
@@ -814,7 +825,7 @@ let fsHold=false;
 if(location.hash==='#split'){S.ui.split=true;S.ui.helper=true;fsHold=true;history.replaceState(null,'',location.pathname)}   // 윈도우+Shift+D 로 열면 이미 나뉘어 있다
 function fsOn(){return !!S.ui.split||!!document.fullscreenElement}
 async function goFs(){try{await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}}
-function splitGo(on){let ok=false; const f=()=>{ok=true}; addEventListener('resize',f,{once:true}); addEventListener('blur',f,{once:true}); location.href='zeromile://'+(on?'split':'unsplit');
+function splitGo(on){let ok=false; const f=()=>{ok=true}; addEventListener('resize',f,{once:true}); addEventListener('blur',f,{once:true}); lastProto=Date.now(); location.href='zeromile://'+(on?'split':'unsplit');
   setTimeout(()=>{removeEventListener('resize',f); removeEventListener('blur',f);
     if(ok||S.ui.helper){if(!S.ui.helper){S.ui.helper=true;save();dockDraw()}}
     else if(on){S.ui.split=false;save();ui();needSetup('전체 화면(클로드 + 0mile)')}},3500)}
