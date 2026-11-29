@@ -232,6 +232,11 @@ body.db #dockwrap:hover .dock,body.db #dockwrap.open .dock,body.db.pin .dock{tra
 body.db:not(.pin) #dockwrap:hover .dock,body.db:not(.pin) #dockwrap.open .dock{box-shadow:0 -18px 44px rgba(11,15,23,.35)}
 body.ck-mid .side>.clock{order:1} body.ck-mid .side>.mini{order:2} body.ck-mid .side>.mq{order:3} body.ck-mid .side>.sbot{order:4} body.ck-bot .side>.clock{order:1} body.ck-bot .side>.sbot{order:2} body.ck-mid .side>.clock,body.ck-bot .side>.clock{margin-top:12px}
 .sbot button.fold{font-size:13px;gap:5px;min-width:0;overflow:hidden} .sbot button.fold svg{font-size:17px;flex:none}
+#dz{position:fixed;inset:0;z-index:2147482000;pointer-events:none} #dz>div{position:fixed;border:2px dashed #8FB0FF;border-radius:14px;background:rgba(46,107,255,.08);display:grid;place-items:center} #dz>div.on{background:rgba(46,107,255,.26);border-style:solid;border-color:#2E6BFF}
+#dz span{padding:3px 12px;border-radius:999px;background:#2E6BFF;color:#fff;font:700 13px system-ui,sans-serif;opacity:.55} #dz>div.on span{opacity:1} #dz>.ln{height:4px;border:0;border-radius:2px;background:#2E6BFF;box-shadow:0 0 0 3px rgba(46,107,255,.25)}
+#dg{position:fixed;z-index:2147482001;pointer-events:none;display:none;padding:7px 14px;border-radius:12px;background:#141A26;color:#fff;font:700 14px system-ui,sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.35)} #dg.on{display:block}
+body.lydrag,body.lydrag *{user-select:none!important;-webkit-user-select:none!important;cursor:grabbing!important} .side .cap{cursor:grab} #clock{cursor:grab} #p-title,#range{cursor:grab}
+#nav [data-app],#p-tabs,#lk,#clock,.side .cap,#p-title,#range{-webkit-touch-callout:none}
 .lyh{margin:22px 0 2px;font-size:17px} .lyh:first-child{margin-top:0} .lyh small{font-size:13.5px;font-weight:500;color:var(--mu);margin-left:8px} .lyr{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:10px} .lyr span{font-size:15.5px;font-weight:600;color:var(--ink2)} .lyr .seg button{font-size:14px;height:36px}
 .lym{list-style:none;margin:8px 0 12px;padding:0} .lym li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;font-size:16px} .lym li:nth-child(odd){background:var(--pn)} .lym li>svg{font-size:19px;color:var(--mu)} .lym li span{flex:1;font-weight:600} .lym .btn{width:38px;padding:0;justify-content:center}
 body.phone .lyr{grid-template-columns:1fr} body.phone .lyr .seg{flex-wrap:wrap} body.phone .lyr .seg button{flex:1 1 45%}
@@ -964,7 +969,8 @@ const RENDER={
       <h3 class="lyh">메뉴 항목 <small>SAIL:41 은 항상 맨 위</small></h3>
       <ul class="lym">${mk.map((k,i)=>`<li>${ic(APPS[k][1])}<span>${APPS[k][0]}</span><button class="btn sm" data-mv="${i}" data-d="-1" ${i?'':'disabled'} aria-label="위로">↑</button><button class="btn sm" data-mv="${i}" data-d="1" ${i<mk.length-1?'':'disabled'} aria-label="아래로">↓</button><button class="btn sm dan" data-rm="${i}" aria-label="빼기">${ic('x')}</button></li>`).join('')||'<li style="color:var(--mu)">메뉴 항목이 없습니다</li>'}</ul>
       ${rest.length?`<div class="fd-tb" style="flex-wrap:wrap;gap:6px"><span style="color:var(--mu);font-size:15px;width:100%">눌러서 메뉴에 넣기</span>${rest.map(k=>`<button class="btn sm" data-add="${k}">${ic('plus')}${APPS[k][0]}</button>`).join('')}</div>`:''}
-      <div class="fd-tb" style="margin-top:20px"><span class="sp"></span><button class="btn" data-reset="1">처음 배치로 되돌리기</button></div>`},
+      <div class="note" style="margin-top:18px;font-size:15px">끌어서도 옮길 수 있습니다 (폰 · 탭은 길게 누른 뒤 끌기): 제목 · 날짜 · 탭 상자 · 41망 단추, 시계, 메뉴 항목(순서), 「메뉴」 글자(메뉴 좌우), 아이콘 줄의 ↕ 단추나 접힌 띠(위아래).</div>
+      <div class="fd-tb" style="margin-top:14px"><span class="sp"></span><button class="btn" data-reset="1">처음 배치로 되돌리기</button></div>`},
   sail:b=>{const me=SAIL.me, per=SAIL.items.filter(x=>x.k==='p'), sch=SAIL.items.filter(x=>x.k==='s'), t=ymd(new Date()), up=SAIL.items.filter(x=>x.d2>=t&&!x.done).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.s??-1)-(b.s??-1)).slice(0,8);
     b.innerHTML=(me?`<dl class="kv"><dt>연동 계정</dt><dd><b>${esc(me.name||me.id)}</b> (${esc(me.id)})</dd>
       <dt>상태</dt><dd>${SAIL.err?`<b style="color:var(--rd)">${esc(SAIL.err)}</b>`:SAIL.at?`${ago(SAIL.at)} 가져옴`:'가져오는 중…'}</dd>
@@ -1447,6 +1453,39 @@ async function hubForm(e){e.preventDefault(); const f=e.target, kind=f.dataset.f
     HUB.add=false; HUB.editId=''; if(document.activeElement) document.activeElement.blur(); toast('SAIL:41 에 저장했습니다'); await hubLoad(true,HUB.tab); sailSync()}
   catch(x){toast(hubErr(String(x.message||'')))} finally{if(btn){btn.disabled=false; if(kind==='hubsay') btn.textContent='올리기'}}}
 layoutApply(); lkPaint(); if(VM[TAB]!=='cal') setTimeout(()=>mainView(TAB),0);
+/* 끌어서 배치: 마우스는 그냥 끌고, 폰 · 탭은 길게 누른 뒤 끈다. 놓을 수 있는 자리가 점선 칸으로 보인다.
+   옮길 수 있는 것: 제목 · 날짜 · 탭 상자 · 41망 단추(머리 줄 네 자리), 시계(메뉴 안 세 자리), 메뉴 항목(순서), 「메뉴」 글자(메뉴 좌우), 아이콘 줄의 ↕ · 접힌 띠(위아래) */
+{let D=null, skipAt=0; const dz=document.createElement('div'), dg=document.createElement('div'); dz.id='dz'; dg.id='dg'; document.body.append(dz,dg);
+  const R=s=>{const e=typeof s==='string'?document.querySelector(s):s; return e?e.getBoundingClientRect():null}, ph=()=>document.body.classList.contains('phone');
+  const pick=t=>{if(!t.closest) return null; const el=t.closest('#p-title,#range,#p-tabs,#lk'); if(el){const k={'p-title':'title',range:'date','p-tabs':'tabs',lk:'chat'}[el.id]; return {type:'pos',k,label:POSN[k]}}
+    if(t.closest('#clock')) return {type:'clock',label:'시계'}; const nb=t.closest('#nav [data-app]'); if(nb) return {type:'menu',app:nb.dataset.app,label:APPS[nb.dataset.app][0]};
+    if(t.closest('.side .cap')&&!ph()) return {type:'side',label:'메뉴'}; if(t.closest('.ctl [data-c=pos]')||t.closest('.bar')||(t.closest('#dots')&&!t.closest('.dot,.dx'))) return {type:'dock',label:'아이콘 줄'}; return null};
+  const zones=p=>{const st=R('#stage'), sd=R('.side'), mn=R('.main'); if(p.type==='pos'){const a=R('.top'), b=R('.sumrow'), h2=Math.max(b.height,44), w=mn.width/2-18, x1=mn.left+12, x2=mn.left+mn.width/2+6;
+      return [{v:'1L',l:x1,t:a.top-4,w,h:a.height+8,n:'윗줄 왼쪽'},{v:'1R',l:x2,t:a.top-4,w,h:a.height+8,n:'윗줄 오른쪽'},{v:'2L',l:x1,t:b.top-2,w,h:h2+4,n:'아랫줄 왼쪽'},{v:'2R',l:x2,t:b.top-2,w,h:h2+4,n:'아랫줄 오른쪽'}]}
+    if(p.type==='clock'){const h=sd.height/3; return [['top','맨 위'],['mid','메뉴 항목 아래'],['bot','맨 아래']].map(([v,n],i)=>({v,n,l:sd.left+6,t:sd.top+i*h+4,w:sd.width-12,h:h-8}))}
+    if(p.type==='side'){const w=Math.max(120,sd.width); return [{v:'L',n:'왼쪽',l:st.left+4,t:st.top+4,w,h:st.height-8},{v:'R',n:'오른쪽',l:st.right-w-4,t:st.top+4,w,h:st.height-8}]}
+    if(p.type==='dock'){const h=Math.min(110,st.height/5); return [{v:'T',n:'위',l:st.left+4,t:st.top+4,w:st.width-8,h},{v:'B',n:'아래',l:st.left+4,t:st.bottom-h-4,w:st.width-8,h}]} return []};
+  const hit=(zs,x,y)=>{let best=null, bd=1e18; for(const z of zs){const dx=Math.max(z.l-x,0,x-(z.l+z.w)), dy=Math.max(z.t-y,0,y-(z.t+z.h)), d=dx*dx+dy*dy; if(d<bd){bd=d; best=z}} return best};
+  const begin=()=>{D.on=true; D.zs=zones(D.p); document.body.classList.add('lydrag'); ctxOff(); dg.textContent=D.p.label+' 옮기기'; dg.classList.add('on'); if(D.touch&&navigator.vibrate) try{navigator.vibrate(15)}catch(e){}};
+  const track=e=>{dg.style.left=e.clientX+14+'px'; dg.style.top=e.clientY+16+'px';
+    if(D.p.type==='menu'){const bs=[...document.querySelectorAll('#nav [data-app]')], i=bs.filter(b=>{const r=R(b); return r.top+r.height/2<e.clientY}).length, r=i<bs.length?R(bs[i]):R(bs[bs.length-1]), y=i<bs.length?r.top-2:r.bottom+1; D.to=i; dz.innerHTML=`<div class="ln" style="left:${r.left}px;top:${y}px;width:${r.width}px"></div>`; return}
+    const z=hit(D.zs,e.clientX,e.clientY); D.to=z?z.v:null; dz.innerHTML=D.zs.map(q=>`<div class="${q===z?'on':''}" style="left:${q.l}px;top:${q.t}px;width:${q.w}px;height:${q.h}px"><span>${q.n}</span></div>`).join('')};
+  const stop=()=>{if(D) clearTimeout(D.timer); D=null; dz.innerHTML=''; dg.classList.remove('on'); document.body.classList.remove('lydrag')};
+  const drop=()=>{const p=D.p, to=D.to; if(to==null) return; let msg='';
+    if(p.type==='pos'){if(posOf(p.k)===to) return; S.ui.pos=Object.assign({},S.ui.pos,{[p.k]:to}); msg=p.label+' 자리를 옮겼습니다'}
+    else if(p.type==='clock'){S.ui.clock=to; msg='시계 자리를 옮겼습니다'} else if(p.type==='side'){S.ui.side=to; msg='메뉴를 '+(to==='R'?'오른쪽':'왼쪽')+'으로 옮겼습니다'} else if(p.type==='dock'){S.ui.dock=to; msg='아이콘 줄을 '+(to==='B'?'아래':'위')+'로 옮겼습니다'}
+    else{const m=menuKeys().slice(), i=m.indexOf(p.app); if(i<0) return; let j=to>i?to-1:to; if(j===i) return; m.splice(i,1); m.splice(j,0,p.app); S.ui.menu=m; msg='메뉴 순서를 바꿨습니다'}
+    save(); layoutApply(); navDraw(); fit(); refresh(); toast(msg)};
+  addEventListener('pointerdown',e=>{if(e.button>0||D||locked()||e.target.closest('input,textarea,select')) return; const p=pick(e.target); if(!p) return; const touch=e.pointerType!=='mouse'; D={p,touch,id:e.pointerId,x0:e.clientX,y0:e.clientY,on:false,timer:0,to:null};
+    if(touch) D.timer=setTimeout(()=>{if(D&&!D.on){begin(); track({clientX:D.x0,clientY:D.y0})}},450)},true);
+  addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.id) return; const far=Math.hypot(e.clientX-D.x0,e.clientY-D.y0);
+    if(!D.on){if(D.touch){if(far>10) stop(); return} if(far<7) return; begin()} track(e)},true);
+  addEventListener('pointerup',e=>{if(!D||e.pointerId!==D.id) return; if(D.on){skipAt=Date.now(); try{drop()}catch(x){}} stop()},true);
+  addEventListener('pointercancel',e=>{if(D&&e.pointerId===D.id) stop()},true);
+  addEventListener('click',e=>{if(Date.now()-skipAt<400){e.stopImmediatePropagation(); e.preventDefault()}},true);
+  addEventListener('touchmove',e=>{if(D&&D.on&&e.cancelable) e.preventDefault()},{passive:false,capture:true});
+  addEventListener('contextmenu',e=>{if(D&&D.touch){e.preventDefault(); e.stopImmediatePropagation()}},true);
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&D) stop()},true); addEventListener('blur',stop)}
 $('#stf').innerHTML=ic('r'); $('#stf').onclick=()=>{S.ui.stc=!S.ui.stc; save(); document.body.classList.toggle('stc',!!S.ui.stc)}; document.body.classList.toggle('stc',!!S.ui.stc);
 $('#p-tabs').onclick=$('#lk').onclick=e=>{const tb=e.target.closest('[data-tab]'), b=e.target.closest('[data-hub]'); if(e.target.closest('[data-keys]')) return keysShow(); if(tb) tabGo(tb.dataset.tab); else if(b) hubOpen(b.dataset.hub)};
 $('#nav').addEventListener('click',e=>{if(e.target.closest('button.on')&&MAINV!=='cal'){VM[TAB]='cal'; CALK=TAB; mainView('cal')}});
