@@ -5,6 +5,16 @@
     <activity android:name=".MainActivity" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
       <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
     </activity>
+    <activity android:name=".ListActivity" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
+    <activity android:name=".EditActivity" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" android:windowSoftInputMode="adjustResize" />
+    <receiver android:name=".TasksWidget" android:exported="true" android:label="@string/widget_tasks">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
+    </receiver>
+    <receiver android:name=".PersonalWidget" android:exported="true" android:label="@string/widget_personal">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
+    </receiver>
     <receiver android:name=".TodayWidget" android:exported="true" android:label="@string/widget">
       <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
