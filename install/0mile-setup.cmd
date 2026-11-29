@@ -635,7 +635,22 @@ while ($listener.IsListening) {
     elseif ($req.Headers['Origin'] -ne $Allowed) { $res.StatusCode = 403 }   # only the 0mile site may ask
     else {
       $path = $req.Url.AbsolutePath
-      if ($path -eq '/ping') { Send-Json $res @{ ok = $true; v = 6; cur = [bool](Get-Process -Name '0mile-cursor' -ErrorAction SilentlyContinue); tb = -not (Test-Path (Join-Path $PSScriptRoot 'taskbar.off')) } }
+      if ($path -eq '/ping') { Send-Json $res @{ ok = $true; v = 7; cur = [bool](Get-Process -Name '0mile-cursor' -ErrorAction SilentlyContinue); tb = -not (Test-Path (Join-Path $PSScriptRoot 'taskbar.off')) } }
+      elseif ($path -eq '/frame') {
+        # can this address be shown inside the 0mile browser? Sites that send X-Frame-Options or "frame-ancestors" refuse to be embedded.
+        $u = Get-Param $req 'u'
+        $can = $true; $known = $false
+        if ($u.Length -le 300 -and $u -cmatch '^https://[A-Za-z0-9.\-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~/%\-]*)?(\?[A-Za-z0-9._~/%&=+\-]*)?$') {
+          try {
+            $rq = [Net.HttpWebRequest]::Create($u); $rq.Method = 'GET'; $rq.Timeout = 3500; $rq.ReadWriteTimeout = 3500; $rq.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+            $rs = $rq.GetResponse()
+            $x = [string]$rs.Headers['X-Frame-Options']; $c = [string]$rs.Headers['Content-Security-Policy']
+            $rs.Close(); $known = $true
+            if ($x -or $c -match 'frame-ancestors') { $can = $false }
+          } catch {}
+        }
+        Send-Json $res @{ ok = $can; known = $known }
+      }
       elseif ($path -eq '/wins') {
         # programs that have a window (one per program), for the 0mile taskbar
         $skip = 'TextInputHost', 'ShellExperienceHost', 'SearchHost', 'StartMenuExperienceHost', 'LockApp', '0mile-cursor', 'explorer_dummy'
