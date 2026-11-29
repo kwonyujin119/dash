@@ -249,9 +249,12 @@ body.fx:not(.dark) #tbar{background:rgba(255,255,255,.78);backdrop-filter:blur(1
 .lyh{margin:22px 0 2px;font-size:17px} .lyh:first-child{margin-top:0} .lyh small{font-size:13.5px;font-weight:500;color:var(--mu);margin-left:8px} .lyr{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:10px} .lyr span{font-size:15.5px;font-weight:600;color:var(--ink2)} .lyr .seg button{font-size:14px;height:36px}
 .lym{list-style:none;margin:8px 0 12px;padding:0} .lym li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;font-size:16px} .lym li:nth-child(odd){background:var(--pn)} .lym li>svg{font-size:19px;color:var(--mu)} .lym li span{flex:1;font-weight:600} .lym .btn{width:38px;padding:0;justify-content:center}
 body.phone .lyr{grid-template-columns:1fr} body.phone .lyr .seg{flex-wrap:wrap} body.phone .lyr .seg button{flex:1 1 45%}
+/* SAIL:41 의 구분 색과 똑같이: 주요업무 · ICTC · 지휘역량팀 · 시민체험팀 · 사고자 · 교육 · 평가 · 회의 · 방문 · 출장 · 기타 */
+:root{--sc0:#8A6A00;--sb0:#FFF6D1;--sc1:#123A8C;--sb1:#E3EAF8;--sc2:#4338CA;--sb2:#E8E7FF;--sc3:#0F766E;--sb3:#D7F3EF;--sc4:#8B1A1A;--sb4:#FBE4E4;--sc5:#0E7490;--sb5:#E0F2F7;--sc6:#C42B38;--sb6:#FFEEF0;--sc7:#6D4FD6;--sb7:#EFEBFF;--sc8:#167A33;--sb8:#E5F5E8;--sc9:#A34A05;--sb9:#FFF4E5;--sc10:#5B6472;--sb10:#F2F4F6}
+body.dark{--sc0:#F2CD55;--sb0:#3A2F0A;--sc1:#7FA6FF;--sb1:#1B2A52;--sc2:#A5B4FC;--sb2:#22245A;--sc3:#4FD1C5;--sb3:#0F3330;--sc4:#F08A8A;--sb4:#3E1A1A;--sc5:#38C4E0;--sb5:#0F3140;--sc6:#FF6B76;--sb6:#3A1F2A;--sc7:#A99BFF;--sb7:#27244A;--sc8:#4CC38A;--sb8:#123226;--sc9:#FFB347;--sb9:#3A2A12;--sc10:#9AA4B8;--sb10:#263050}
 /* 오늘 것: 테두리를 따라 빛이 도는 보더 빔 */
 @property --ba{syntax:'<angle>';inherits:false;initial-value:0deg}
-.chip.tdy,.hl li.tdy{position:relative} .hl li.tdy{--c:var(--ac)}
+.chip.tdy,.hl li.tdy{position:relative}
 .tdy::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;z-index:1;
   background:conic-gradient(from var(--ba),transparent 0 58%,var(--c,#2E6BFF) 74%,#FFB020 90%,#fff 96%,transparent 100%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:beam 3.2s linear infinite}
@@ -770,6 +773,10 @@ $('#add').onclick=()=>{const n=new Date(), inWk=n>=wk&&n<addD(wk,ND), m=Math.min
 /* ── 업무 입력 창 ── */
 let cur=null;
 $('#f-cats').innerHTML=Object.entries(CAT).map(([k,v])=>`<label><input type="radio" name="cat" value="${k}"><span style="--c:${v[1]}">${v[0]}</span></label>`).join('');
+/* SAIL:41 구분을 색 표에 더한다(위의 다섯 가지는 예전에 0mile 에만 넣어 둔 일정용). 일정은 구분 순서에서 가장 앞선 것의 색, 업무는 분류에 짝지은 색 — SAIL:41 과 같은 규칙 */
+const SCN=['주요업무','ICTC','지휘역량팀','시민체험팀','사고자','교육','평가','회의','방문','출장','기타'], TCMAP={ICTC:1,지휘역량팀:2,시민체험팀:3,교육운영:5,행정:7,시설장비:9,대외협력:8,예산:6,여행:9,기타:10};
+SCN.forEach((n,i)=>{CAT['s'+i]=[n,`var(--sc${i})`,`var(--sb${i})`]});
+const scIdx=g=>{const i=SCN.indexOf(g); return i<0?10:i}, scKey=x=>'s'+Math.min(10,...(Array.isArray(x.tags)&&x.tags.length?x.tags:[x.tag]).map(scIdx)), tcKey=c=>'s'+(TCMAP[c]??10);
 let curD='';
 function isDone(e,k){return e.rp?!!(e.dn&&e.dn[k]):!!e.done}
 function setDone(o,k){const v=!isDone(o,k); if(o.rp){o.dn=o.dn||{}; if(v) o.dn[k]=1; else delete o.dn[k]} else o.done=v; save(); draw(); if(v){const el=document.querySelector(`.ev[data-id="${o.id}"][data-d="${k}"]`); if(el){el.classList.add('justdone'); confetti(el)}}}
@@ -777,11 +784,11 @@ function edit(e,k){cur=e; curD=k||e.d; const isNew=!e.id;
   $('#dt').textContent=isNew?'업무 추가':'업무 고치기'; $('#f-title').value=e.t||''; $('#f-date').value=e.d; $('#f-s').value=hm(e.s); $('#f-e').value=hm(e.e); $('#f-memo').value=e.memo||''; $('#f-rp').value=e.rp||''; $('#f-al').value=String(e.al||0);
   document.querySelector(`[name=cat][value=${e.c||'work'}]`).checked=true;
   $('#f-del').style.display=$('#f-done').style.display=isNew?'none':''; $('#f-done').textContent=(isNew?false:isDone(e,curD))?'완료 취소':'완료 처리'; $('#f-del').textContent=e.rp?'반복 전체를 휴지통으로':'휴지통으로';
-  $('#f-to-w').style.display=isNew?'':'none'; $('#f-to').value=isNew&&S.ui.to==='sail'?'sail':''; toSet();
+  $('#f-to-w').style.display='none'; $('#f-to').value=isNew?'sail':''; toSet(); if(isNew) $('#dt').textContent='일정 추가 (SAIL:41 일정표 · 팀과 공유)';
   $('#veil').classList.add('on'); $('#f-title').focus();
 }
 function toSet(){const s=$('#f-to').value==='sail'&&!cur.id; $('#f-rp').closest('.g2').style.display=s?'none':''; $('#f-cats').style.display=s?'none':''; $('#f-scats').style.display=s?'':'none'; $('#f-catl').textContent=s?'구분 (SAIL:41 과 같음 · 여러 개 고를 수 있음)':'분류';
-  if(s){const had=new Set([...document.querySelectorAll('[name=scat]:checked')].map(x=>x.value)); if(!had.size) had.add('기타'); $('#f-scats').innerHTML=scatAll().map((g,i)=>`<label><input type="checkbox" name="scat" value="${esc(g)}" ${had.has(g)?'checked':''}><span style="--c:${SCOL[i%SCOL.length]}">${esc(g)}</span></label>`).join('')}}
+  if(s){const had=new Set([...document.querySelectorAll('[name=scat]:checked')].map(x=>x.value)); if(!had.size) had.add('기타'); $('#f-scats').innerHTML=scatAll().map((g,i)=>`<label><input type="checkbox" name="scat" value="${esc(g)}" ${had.has(g)?'checked':''}><span style="--c:var(--sc${scIdx(g)})">${esc(g)}</span></label>`).join('')}}
 $('#f-to').onchange=toSet;
 const shut=()=>{$('#veil').classList.remove('on');cur=null};
 $('#f-x').onclick=shut; $('#veil').addEventListener('mousedown',e=>{if(e.target.id==='veil')shut()});
@@ -1362,14 +1369,14 @@ async function sailSync(manual){const me=sailMe(); if(!me||me.id!==(SAIL.me||{})
   if(!me){SAIL.items=[];SAIL.err='';sailPaint();return} if(SAIL.busy||(SAIL.lock&&!manual)) return; SAIL.busy=true;
   try{const items=[]; let nodue=0;
     for(const r of await sailRpc('ictc_personal_list',{p_id:me.id,p_pin:me.pin})||[]){const x=r.data||{}; if(!isD(x.due)){nodue++;continue}
-      items.push({k:'p',t:String(x.title||'제목 없음'),d:x.due,d2:x.due,s:null,e:null,c:'work',done:x.status==='완료',status:x.status||'',cat:x.category||'',memo:x.detail||'',raw:x})}
+      items.push({k:'p',t:String(x.title||'제목 없음'),d:x.due,d2:x.due,s:null,e:null,c:tcKey(x.category),done:x.status==='완료',status:x.status||'',cat:x.category||'',memo:x.detail||'',raw:x})}
     const vp=lsj('ictc.viewPin')||lsj('ictc.pin')||lsj('gm0.sail.view'); let sched=false;
     if(vp) try{for(const r of await sailRpc('ictc_list',{p_pin:vp,p_kind:'schedule',p_board:lsj('ictc.board')||'main'})||[]){const x=r.data||{}; if(!isD(x.date)) continue;   // 팀 전체 일정을 모두 보인다(예전에는 담당에 내 이름이 있는 것만)
         const s=isT(x.start)?toM(x.start):null, e=s==null?null:(isT(x.end)&&toM(x.end)>s?toM(x.end):s+60), d2=isD(x.endDate)&&x.endDate>x.date?x.endDate:x.date;
-        items.push({k:'s',t:(x.cancelled?'(취소) ':'')+String(x.title||'제목 없음')+(x.owner?' · '+x.owner:''),d:x.date,d2,s:d2>x.date?null:s,e:d2>x.date?null:e,c:TAGC[x.tag]||'me',done:false,tag:x.tag||'',place:x.place||'',memo:x.note||x.memo||x.detail||'',time:s!=null?hm(s)+'–'+hm(e):'',raw:x})}
+        items.push({k:'s',t:(x.cancelled?'(취소) ':'')+String(x.title||'제목 없음')+(x.owner?' · '+x.owner:''),d:x.date,d2,s:d2>x.date?null:s,e:d2>x.date?null:e,c:scKey(x),done:false,tag:x.tag||'',place:x.place||'',memo:x.note||x.memo||x.detail||'',time:s!=null?hm(s)+'–'+hm(e):'',raw:x})}
       sched=true}catch(e){if(/VIEW_PIN/.test(e.message)) localStorage.removeItem('gm0.sail.view')}
     if(vp) try{for(const r of await sailRpc('ictc_list',{p_pin:vp,p_kind:'tasks',p_board:lsj('ictc.board')||'main'})||[]){const x=r.data||{}; if(!isD(x.due)) continue;
-        items.push({k:'t',t:String(x.title||'제목 없음')+(x.owner?' · '+x.owner:''),d:x.due,d2:x.due,s:null,e:null,c:'work',done:x.status==='완료',status:x.status||'',cat:x.category||'',memo:x.detail||'',raw:x})}}catch(e){}
+        items.push({k:'t',t:String(x.title||'제목 없음')+(x.owner?' · '+x.owner:''),d:x.due,d2:x.due,s:null,e:null,c:tcKey(x.category),done:x.status==='완료',status:x.status||'',cat:x.category||'',memo:x.detail||'',raw:x})}}catch(e){}
     items.forEach((x,i)=>x.i=i); Object.assign(SAIL,{items,at:Date.now(),err:'',sched,nodue,lock:false});
     try{localStorage.setItem('gm0.sail.cache',JSON.stringify({items,at:SAIL.at,sched,nodue}))}catch(e){}
     if(manual) toast(`SAIL:41 에서 ${items.length}건을 가져왔습니다`)}
@@ -1411,12 +1418,12 @@ function hubRender(b,tab){const oc=tab==='chat'?b.querySelector('.cmsgs'):null, 
     else if(tab==='schedule'){const l=(HUB.sch||[]).map(x=>({...x,d2:isD(x.endDate)&&x.endDate>x.date?x.endDate:x.date})).filter(x=>x.d2>=t).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:String(a.start||'').localeCompare(String(b.start||''))).slice(0,80); let day='';
       const sun=ymd(addD(mon(new Date()),6)), cT=l.filter(x=>x.date<=t).length, cW=l.filter(x=>x.date>t&&x.date<=sun).length;
       body=!HUB.sch?hubSkel():!l.length?hubEmpty('cal','오늘 이후 일정이 없습니다','일정 추가'):hubStats([[cT,'오늘','hot'],[cW,'이번 주 남은'],[l.length-cT-cW,'다음 주 이후']])+l.map(x=>{const k=x.date<t?t:x.date, h=k!==day?`${day?'</ul>':''}<div class="hday ${k===t?'td':''}">${k===t?'오늘 · ':''}${dl(k)}</div><ul class="hl">`:''; day=k;
-        return h+`<li class="${x.cancelled?'dn':k===t?'tdy':''}"><time>${isT(x.start)?esc(x.start)+(isT(x.end)?'–'+esc(x.end):''):x.d2>x.date?'~ '+dl(x.d2).replace(/ \(.\)/,''):'종일'}</time><div><b>${esc(x.title||'제목 없음')}</b><small>${(x.cancelled?'<em class="tg bad">취소됨</em>':'')+(x.tags||[x.tag]).filter(Boolean).map(g=>`<em class="tg">${esc(g)}</em>`).join('')}${[x.owner,x.place,x.note].filter(Boolean).map(esc).join(' · ')}</small></div>${hubActs(x)}</li>`}).join('')+'</ul>'}
+        return h+`<li class="${x.cancelled?'dn':k===t?'tdy':''}" style="--c:var(--sc${+scKey(x).slice(1)});box-shadow:inset 4px 0 0 var(--sc${+scKey(x).slice(1)})"><time>${isT(x.start)?esc(x.start)+(isT(x.end)?'–'+esc(x.end):''):x.d2>x.date?'~ '+dl(x.d2).replace(/ \(.\)/,''):'종일'}</time><div><b>${esc(x.title||'제목 없음')}</b><small>${(x.cancelled?'<em class="tg bad">취소됨</em>':'')+(x.tags||[x.tag]).filter(Boolean).map(g=>`<em class="tg" style="color:var(--sc${scIdx(g)});background:var(--sb${scIdx(g)})">${esc(g)}</em>`).join('')}${[x.owner,x.place,x.note].filter(Boolean).map(esc).join(' · ')}</small></div>${hubActs(x)}</li>`}).join('')+'</ul>'}
     else if(tab==='personal'&&!sailMe()) body=`<div class="note">개인업무는 SAIL:41 번호와 비밀번호로 연동해야 보입니다.</div><div class="fd-tb" style="margin-top:12px"><button class="btn pri" data-a="login">SAIL:41 연동 열기</button></div>`;
     else if(tab==='tasks'||tab==='personal'){const src=tab==='tasks'?HUB.tasks:HUB.per, rank=s=>s==='완료'?2:s==='보류'?1:0, l=(src||[]).slice().sort((a,b)=>rank(a.status)-rank(b.status)||String(a.due||'9999').localeCompare(String(b.due||'9999')));
       const cnt=s=>l.filter(x=>x.status===s).length, cL=l.filter(x=>isD(x.due)&&x.due<t&&x.status!=='완료').length;
       body=!src?hubSkel():!l.length?hubEmpty('book',`${tab==='tasks'?'주요업무':'개인업무'}가 없습니다`,'업무 추가'):hubStats([[cnt('진행중'),'진행중','hot'],[cnt('예정'),'예정'],[cnt('보류'),'보류'],[cnt('완료'),'완료','ok'],...(cL?[[cL,'기한 지남','bad']]:[])])+`<ul class="hl tk">${l.map(x=>{const dn=x.status==='완료', late=isD(x.due)&&x.due<t&&!dn, dd=isD(x.due)&&!dn?dnum(x.due)-dnum(t):null;
-        return `<li class="${dn?'dn':''} ${late?'late':''} ${dd===0?'tdy':''}"><span class="st"><em class="${STC[x.status]||'p0'}">${esc(x.status||'-')}</em>${dd==null?'':`<small>${dd===0?'오늘':dd>0?'D-'+dd:(-dd)+'일 지남'}</small>`}</span><div><b>${esc(x.title||'제목 없음')}</b><small>${[x.category,x.owner,isD(x.due)?'기한 '+x.due:'',x.detail].filter(Boolean).map(esc).join(' · ')}</small></div>${hubActs(x,true)}</li>`}).join('')}</ul>`}
+        return `<li class="${dn?'dn':''} ${late?'late':''} ${dd===0?'tdy':''}" style="--c:var(--sc${+tcKey(x.category).slice(1)});box-shadow:inset 4px 0 0 var(--sc${+tcKey(x.category).slice(1)})"><span class="st"><em class="${STC[x.status]||'p0'}">${esc(x.status||'-')}</em>${dd==null?'':`<small>${dd===0?'오늘':dd>0?'D-'+dd:(-dd)+'일 지남'}</small>`}</span><div><b>${esc(x.title||'제목 없음')}</b><small>${[x.category,x.owner,isD(x.due)?'기한 '+x.due:'',x.detail].filter(Boolean).map(esc).join(' · ')}</small></div>${hubActs(x,true)}</li>`}).join('')}</ul>`}
     else if(!HUB.room){const cs=hubCodes(); body=!HUB.rooms?'<div class="none">불러오는 중…</div>':!HUB.rooms.length?'<div class="none">톡방이 없습니다</div>':`<ul class="rows">${HUB.rooms.map(r=>`<li><button class="btn" style="flex:1;justify-content:flex-start" data-room="${esc(r.id)}">${ic('chat')}${esc(r.name)}</button><small style="color:var(--mu)">${cs[r.id]?'입장함':'입장코드 필요'}</small></li>`).join('')}</ul>`}
     else body=chatHtml();
     b.innerHTML=`<div class="fd-tb" style="margin-bottom:12px"><span style="color:var(--mu);font-size:15px">${HUB.err?`<b style="color:var(--rd)">${esc(HUB.err)}</b>`:HUB.busy?'가져오는 중…':HUB.at?ago(HUB.at)+' 가져옴':''}</span><span class="sp"></span>${vp&&tab!=='chat'&&!(tab==='personal'&&!sailMe())?`<button class="btn sm pri" data-a="add">${ic('plus')}${tab==='schedule'?'일정':'업무'} 추가</button>`:''}${vp?`<button class="btn sm" data-a="reload">${ic('back')}새로 가져오기</button>`:''}<button class="btn sm" data-a="open">${ic('link')}SAIL:41 에서 열기</button></div>${vp&&HUB.add&&tab!=='chat'?hubAddForm(t):''}${body}`; b.classList.toggle('chatw',tab==='chat');

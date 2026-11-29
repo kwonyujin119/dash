@@ -31,7 +31,19 @@ import java.util.Locale;
 /** 홈 화면 위젯(스케줄러): 이번 주 일정표를 시간표 그림으로 보여 준다. 좁게 놓으면 오늘부터 사흘만 그린다. */
 public class WeekWidget extends AppWidgetProvider {
   static final int H0 = 8, H1 = 19;   // 그리는 시간대
-  static final int[] COLORS = {0xFF2E6BFF, 0xFF0F9D6B, 0xFFE0A21B, 0xFF8B5CF6, 0xFFE5484D, 0xFF0C8A9E};
+  // SAIL:41 의 구분 색(어두운 화면용)과 같다: 주요업무 · ICTC · 지휘역량팀 · 시민체험팀 · 사고자 · 교육 · 평가 · 회의 · 방문 · 출장 · 기타
+  static final int[] COLORS = {0xFFF2CD55, 0xFF7FA6FF, 0xFFA5B4FC, 0xFF4FD1C5, 0xFFF08A8A, 0xFF38C4E0, 0xFFFF6B76, 0xFFA99BFF, 0xFF4CC38A, 0xFFFFB347, 0xFF9AA4B8};
+
+  /** 일정의 색: 붙은 구분 가운데 순서가 가장 앞선 것. */
+  static int colorOf(JSONObject x) {
+    int best = 10;
+    JSONArray tg = x.optJSONArray("tags");
+    if (tg != null && tg.length() > 0) { for (int i = 0; i < tg.length(); i++) best = Math.min(best, idx(tg.optString(i, ""))); }
+    else best = idx(x.optString("tag", ""));
+    return COLORS[best];
+  }
+
+  static int idx(String g) { for (int i = 0; i < Api.SCATS.length; i++) if (Api.SCATS[i].equals(g)) return i; return 10; }
 
   @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { draw(c, cached(c), null); }
 
@@ -157,9 +169,9 @@ public class WeekWidget extends AppWidgetProvider {
         JSONObject e = a.get(k);
         float y = head + k * (chip + 2 * sc);
         boolean more = k == allRows - 1 && a.size() > allRows;
-        fill.setColor(more ? 0x55FFFFFF : (COLORS[Math.abs(e.optString("id", "").hashCode()) % COLORS.length] & 0x00FFFFFF) | 0xCC000000);
+        fill.setColor(more ? 0x55FFFFFF : (colorOf(e) & 0x00FFFFFF) | 0xCC000000);
         cv.drawRoundRect(new RectF(x + 2 * sc, y, x + colW - 2 * sc, y + chip), 4 * sc, 4 * sc, fill);
-        tx.setColor(0xFFFFFFFF); tx.setTextSize(9.5f * sc);
+        tx.setColor(more ? 0xFFFFFFFF : 0xFF10151F); tx.setTextSize(9.5f * sc);
         cv.drawText(fit(more ? "+" + (a.size() - allRows + 1) + "건" : (e.optBoolean("cancelled") ? "(취소) " : "") + e.optString("title", ""), tx, colW - 9 * sc), x + 5 * sc, y + 11 * sc, tx);
       }
     }
@@ -185,14 +197,16 @@ public class WeekWidget extends AppWidgetProvider {
         if (lane[k] < 0) continue;
         JSONObject ev = t.get(k);
         float y1 = top + (s[k] - H0 * 60) / 60f * hourH + sc, y2 = top + (e[k] - H0 * 60) / 60f * hourH - sc, x1 = x0 + lane[k] * lw;
-        int col = COLORS[Math.abs(ev.optString("id", "").hashCode()) % COLORS.length];
+        int col = colorOf(ev);
         fill.setColor(ev.optBoolean("cancelled") ? 0x66808A9C : (col & 0x00FFFFFF) | 0xDD000000);
         cv.drawRoundRect(new RectF(x1, y1, x1 + lw - sc, y2), 5 * sc, 5 * sc, fill);
-        tx.setColor(0xFFFFFFFF); tx.setTextSize(9.5f * sc);
+        boolean off = ev.optBoolean("cancelled");
+        tx.setColor(off ? 0xFFFFFFFF : 0xFF10151F); tx.setTextSize(9.5f * sc); tx.setTypeface(Typeface.DEFAULT_BOLD);
         float tw = lw - 7 * sc;
         if (tw > 8 * sc && y2 - y1 > 11 * sc) {
           cv.drawText(fit(ev.optString("title", ""), tx, tw), x1 + 3 * sc, y1 + 10.5f * sc, tx);
-          if (y2 - y1 > 24 * sc) { tx.setColor(0xCCFFFFFF); tx.setTextSize(8.5f * sc); cv.drawText(fit(ev.optString("start", ""), tx, tw), x1 + 3 * sc, y1 + 21 * sc, tx); }
+          tx.setTypeface(Typeface.DEFAULT);
+          if (y2 - y1 > 24 * sc) { tx.setColor(off ? 0xCCFFFFFF : 0xCC10151F); tx.setTextSize(8.5f * sc); cv.drawText(fit(ev.optString("start", ""), tx, tw), x1 + 3 * sc, y1 + 21 * sc, tx); }
         }
       }
     }
