@@ -179,6 +179,19 @@ body.col .sf{padding:0;justify-content:center;background:none;margin-top:18px;ma
 .fr li{align-items:flex-start;padding:8px 10px} .fr li svg{margin-top:3px}
 .fr .t{white-space:normal} .fr .t small{display:block;font-weight:500;color:var(--mu);font-size:13.5px;word-break:break-all}
 .fr .t em{display:block;font-style:normal;font-weight:500;color:var(--ink2);font-size:14.5px;margin-top:2px} .fr mark{background:#FFE58A;border-radius:3px;padding:0 2px}
+/* 파일 찾기: 플랫폼 전체 크기, 세 칸(폴더 · 파일 · 내용) */
+.win.full{left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0;border:0;z-index:50!important}
+.win.full .wh{cursor:default}
+#w-find .wb{display:flex;flex-direction:column;overflow:hidden;padding:18px 22px 20px}
+.fstat{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;font-size:15px;color:var(--mu);min-height:36px}
+.f3{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.15fr 1.45fr;gap:14px}
+.fcol{min-width:0;min-height:0;display:flex;flex-direction:column;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#fff}
+.fcol h3{margin:0;padding:12px 16px;font-size:17px;border-bottom:1px solid var(--ln);background:#FAFBFD;display:flex;align-items:center;gap:8px}
+.fcol h3 svg{font-size:19px;color:var(--ac)} .fcol h3 small{font-weight:600;color:var(--mu);font-size:14.5px}
+.fcol ul{flex:1;min-height:0;overflow:auto;padding:6px}
+.fcol .no{color:var(--mu);font-size:15px;padding:18px 12px;text-align:center}
+body.phone .f3{grid-template-columns:1fr;overflow:auto} body.phone .fcol{min-height:200px;max-height:46vh}
+body.narrow:not(.phone) .f3{grid-template-columns:1fr 1fr 1.2fr;gap:8px}
 /* 잠금 */
 #lock{position:absolute;inset:0;z-index:100;display:none;place-items:center;background:rgba(11,15,23,.86);backdrop-filter:blur(6px)}
 #lock.on{display:grid}
@@ -563,8 +576,8 @@ function openApp(k){let w=$('#w-'+k);
   if(!w){w=document.createElement('section');w.className='win';w.id='w-'+k;const[W,H]=WIN[k],n=document.querySelectorAll('.win').length;
     const w2=Math.min(W,SW-(SW<700?12:30)), h2=Math.min(H,SH-150); w.style.cssText=`width:${w2}px;height:${h2}px;left:${Math.max(10,Math.min(SW-w2-10,(SW-w2)/2+n*36))}px;top:${Math.max(120,Math.min(SH-h2-10,(SH-h2)/2-20+n*30))}px`;
     w.innerHTML=`<header class="wh">${ic(APPS[k][1])}<span>${APPS[k][0]}</span><span class="sp"></span><button class="x" aria-label="닫기">${ic('x')}</button></header><div class="wb"></div>`;
-    stage.appendChild(w); w.querySelector('.x').onclick=()=>w.remove(); w.addEventListener('pointerdown',()=>w.style.zIndex=++z);
-    const h=w.querySelector('.wh'); h.addEventListener('pointerdown',e=>{if(e.target.closest('.x'))return;const x0=e.clientX,y0=e.clientY,l=w.offsetLeft,t=w.offsetTop;h.setPointerCapture(e.pointerId);
+    if(k==='find') w.classList.add('full'); stage.appendChild(w); w.querySelector('.x').onclick=()=>w.remove(); w.addEventListener('pointerdown',()=>w.style.zIndex=++z);
+    const h=w.querySelector('.wh'); h.addEventListener('pointerdown',e=>{if(e.target.closest('.x')||w.classList.contains('full'))return;const x0=e.clientX,y0=e.clientY,l=w.offsetLeft,t=w.offsetTop;h.setPointerCapture(e.pointerId);
       const mv=m=>{w.style.left=Math.min(SW-120,Math.max(120-w.offsetWidth,l+(m.clientX-x0)/K))+'px';w.style.top=Math.min(SH-80,Math.max(0,t+(m.clientY-y0)/K))+'px'};
       h.addEventListener('pointermove',mv);h.addEventListener('pointerup',()=>h.removeEventListener('pointermove',mv),{once:true})});
     const b=w.querySelector('.wb'); b.addEventListener('click',e=>ACT[k]&&ACT[k](e)); if(k==='notes') b.addEventListener('input',noteIn); if(k==='shift') b.addEventListener('change',shiftIn); if(k==='sail') b.addEventListener('submit',sailForm);
@@ -597,15 +610,13 @@ function shiftOf(d){const p=pat(); if(!p.length||!S.shift.base) return ''; const
 function shiftIn(e){const t=e.target; if(t.id==='sh-pre'){if(t.value) S.shift.pat=t.value} else if(t.id==='sh-pat'){S.shift.pat=t.value; S.shift.pat=pat().join(',')||'당,비,휴'} else if(t.id==='sh-base'){if(t.value) S.shift.base=t.value} else return; save(); refresh()}
 
 const RENDER={
-  find:b=>{if(!b.querySelector('#fq-i')){b.innerHTML=`<form class="fq" id="fq"><input id="fq-i" placeholder="찾을 말 (폴더 · 파일 이름 · 내용)" maxlength="60" autocomplete="off"><button class="btn pri">${ic('search')}찾기</button></form><div class="froots" id="froots"></div><div id="fres"></div>`;
-      b.querySelector('#fq').onsubmit=e=>{e.preventDefault();findRun($('#fq-i').value)}; $('#fq-i').value=FIND.q}
-    $('#froots').innerHTML=`<span>찾을 폴더</span>`+FIND.roots.map(r=>`<span class="rt">${ic('folder')}${esc(r.name)}<button data-a="rdel" data-id="${r.id}" aria-label="${esc(r.name)} 연결 끊기">${ic('x')}</button></span>`).join('')+`<button class="btn sm" data-a="root">${ic('plus')}폴더 연결</button><span class="sp"></span><button class="btn sm" data-a="win" title="윈도우 탐색기의 검색 창으로 엽니다">윈도우 검색으로</button>`;
-    const R=FIND.res, mk=t=>{const i=t.toLowerCase().indexOf(FIND.q.toLowerCase()); return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+FIND.q.length))+'</mark>'+esc(t.slice(i+FIND.q.length))},
-      sec=(g,title,icon,cap)=>`<div class="fsec">${title} <small>${R[g].length}${R[g].length>=cap?'건 이상':'건'}</small></div>`+(R[g].length?`<ul class="rows fr">${R[g].map((x,k)=>`<li ${g==='dirs'?'':`data-a="open" data-g="${g}" data-k="${k}" style="cursor:pointer"`}>${ic(icon)}<span class="t">${mk(x.name)}<small>${esc(x.path)}</small>${x.snip?`<em>… ${mk(x.snip)} …</em>`:''}</span></li>`).join('')}</ul>`:'<div style="color:var(--mu);font-size:15px;padding:4px 10px">없음</div>');
-    $('#fres').innerHTML=!hasFS?`<div class="note">이 브라우저는 폴더 연결을 지원하지 않습니다. 크롬이나 엣지에서 열어 주세요. 「윈도우 검색으로」는 쓸 수 있습니다.</div>`
-      :!FIND.roots.length?`<div class="note">먼저 「폴더 연결」로 찾을 폴더를 골라 주세요. 한 번 연결하면 계속 기억합니다.<br>웹 화면은 컴퓨터 전체를 마음대로 볼 수 없어서, 연결한 폴더 안에서만 찾습니다. 문서 · 바탕 화면 · 다운로드 폴더 자체는 브라우저가 막으므로 그 안의 하위 폴더를 고르세요.</div>`
-      :!FIND.q?`<div class="none">찾을 말을 넣고 「찾기」를 누르세요</div>`
-      :`<div class="fd-tb" style="margin-top:8px"><span style="color:var(--mu);font-size:15px">${FIND.busy?`찾는 중… ${FIND.n.toLocaleString()}개 확인`:`${FIND.n.toLocaleString()}개 확인 완료`}${FIND.msg?' · '+esc(FIND.msg):''}</span><span class="sp"></span>${FIND.busy?`<button class="btn sm" data-a="stop">멈춤</button>`:''}</div>`+sec('dirs','폴더','folder',200)+sec('files','파일','file',300)+sec('hits','내용','note',200)},
+  find:b=>{if(!b.querySelector('#fq-i')){b.innerHTML=`<form class="fq" id="fq"><input id="fq-i" placeholder="찾을 말 (폴더 · 파일 이름 · 파일 속 내용)" maxlength="60" autocomplete="off"><button class="btn pri">${ic('search')}찾기</button></form><div class="fstat" id="fstat"></div><div class="f3" id="f3"></div>`;
+      b.querySelector('#fq').onsubmit=e=>{e.preventDefault();findRun($('#fq-i').value,true)}; $('#fq-i').value=FIND.q}
+    const R=FIND.res, q=FIND.q.toLowerCase(), mk=t=>{t=String(t||''); const i=q?t.toLowerCase().indexOf(q):-1; return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
+    $('#fstat').innerHTML=(FIND.mode==='pc'?`<b style="color:var(--ink)">범위: 이 컴퓨터의 모든 드라이브</b>`:`<b style="color:var(--ink)">범위: 연결한 폴더</b>`+FIND.roots.map(r=>`<span class="rt">${ic('folder')}${esc(r.name)}<button data-a="rdel" data-id="${r.id}" aria-label="${esc(r.name)} 연결 끊기">${ic('x')}</button></span>`).join('')+`<button class="btn sm" data-a="root">${ic('plus')}폴더 연결</button>`)
+      +`<span>${FIND.busy?`찾는 중… ${FIND.n.toLocaleString()}개 확인`:FIND.q?`${FIND.n.toLocaleString()}개 확인 완료`:''}${FIND.msg?' · '+esc(FIND.msg):''}</span><span class="sp"></span>${FIND.busy?`<button class="btn sm" data-a="stop">멈춤</button>`:''}${FIND.mode==='pc'?'':`<button class="btn sm" data-a="pc" title="윈도우 연결 설정을 하면 모든 드라이브에서 찾습니다">컴퓨터 전체에서 찾기</button>`}`;
+    const col=(g,title,icon,cap)=>`<section class="fcol"><h3>${ic(icon)}${title} <small>${R[g].length}${R[g].length>=cap?'건 이상':'건'}</small></h3>${R[g].length?`<ul class="rows fr">${R[g].map((x,k)=>`<li data-a="open" data-g="${g}" data-k="${k}" style="cursor:pointer" title="${esc(x.full||x.path)}">${ic(icon)}<span class="t">${mk(x.name)}<small>${esc(x.path)}</small>${x.snip?`<em>${mk(x.snip)}</em>`:''}</span></li>`).join('')}</ul>`:`<div class="no">${FIND.busy?'찾는 중…':FIND.q?'없음':''}</div>`}</section>`;
+    $('#f3').innerHTML=col('dirs','찾은 폴더','folder',300)+col('files','찾은 파일','file',500)+col('hits','파일 속 내용','note',300)},
   sail:b=>{const me=SAIL.me, per=SAIL.items.filter(x=>x.k==='p'), sch=SAIL.items.filter(x=>x.k==='s'), t=ymd(new Date()), up=SAIL.items.filter(x=>x.d2>=t&&!x.done).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.s??-1)-(b.s??-1)).slice(0,8);
     b.innerHTML=(me?`<dl class="kv"><dt>연동 계정</dt><dd><b>${esc(me.name||me.id)}</b> (${esc(me.id)})</dd>
       <dt>상태</dt><dd>${SAIL.err?`<b style="color:var(--rd)">${esc(SAIL.err)}</b>`:SAIL.at?`${ago(SAIL.at)} 가져옴`:'가져오는 중…'}</dd>
@@ -624,7 +635,7 @@ const RENDER={
     <h3>위쪽 아이콘 줄</h3><p>화면 맨 위에 아이콘 10개가 있습니다. 「+」는 빈 칸 5개를 더하고 「−」는 5개를 뺍니다. 「해제」를 누르면 숨었다가 마우스를 올릴 때만 나오고, 「고정」을 누르면 항상 보입니다.</p>
     <h3>SAIL:41 연동</h3><p>SAIL:41 의 내 개인업무(기한)와 내가 담당인 팀 일정이 업무표에 점선 테두리로 함께 보입니다. 보기 전용입니다.</p>
     <h3>전체 화면</h3><p>「전체 화면 켜기」를 누르면 화면 왼쪽 절반에 클로드 앱, 오른쪽 절반에 0mile 이 놓이고 작업 표시줄은 숨습니다. 모니터가 두 대면 0mile 이 있는 모니터에서 나눕니다. 아래 윈도우 연결을 한 번 해야 합니다.</p>
-    <h3>윈도우 연결 (한 번만)</h3><p>아래 파일을 받아 한 번 실행하면 ① 윈도우 + Shift + D 로 0mile 과 클로드가 좌우로 열리고 ② 전체 화면 켜기 · 내컴퓨터 · 카카오톡이 이 컴퓨터와 이어집니다.</p><p><a class="btn sm pri" href="install/0mile-setup.cmd" download>윈도우 연결 설정 파일 받기</a></p>
+    <h3>윈도우 연결 (한 번만)</h3><p>아래 파일을 받아 한 번 실행하면 ① 윈도우 + Shift + D 로 0mile 과 클로드가 좌우로 열리고 ② 전체 화면 켜기 · 내컴퓨터 · 카카오톡 · 컴퓨터 전체 파일 찾기가 이 컴퓨터와 이어집니다.</p><p><a class="btn sm pri" href="install/0mile-setup.cmd" download>윈도우 연결 설정 파일 받기</a></p>
     <h3>커서 포인트</h3><p><button class="btn sm" data-a="spot">${S.ui.spot!==false?'커서 포인트 끄기':'커서 포인트 켜기'}</button></p>
     <h3>잠금 코드</h3><p>30분마다 코드 입력 창이 뜹니다. 화면 가림용이며, 공개된 코드라 보안 장치는 아닙니다.</p>
     <h3>내 자료 모두 지우기</h3><p>이 브라우저에 저장된 업무 · 메모 · 파일 · 그림 · 연동 정보 · 연결한 폴더 목록을 한 번에 지웁니다. 컴퓨터의 실제 파일은 지워지지 않습니다. 되돌릴 수 없습니다.</p><p><button class="btn sm dan" data-a="wipe">${ic('trash')}내 자료 모두 지우기</button></p>
@@ -672,8 +683,10 @@ const ACT={
     if(b.dataset.a==='wipe') wipeAll()},
   find:e=>{const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
     if(a==='root') rootAdd(); else if(a==='rdel') rootDel(b.dataset.id); else if(a==='stop') FIND.stop=true;
-    else if(a==='win'){const q=$('#fq-i').value.trim(); if(q) location.href='search-ms:query='+encodeURIComponent(q)+'&'; else toast('찾을 말을 먼저 넣으세요')}
-    else if(a==='open'){const x=(FIND.res[b.dataset.g]||[])[+b.dataset.k]; if(x&&x.h.kind==='file') x.h.getFile().then(f=>{const u=URL.createObjectURL(f), l=document.createElement('a'); l.href=u; l.target='_blank'; l.rel='noopener'; if(!/^(image\/|text\/plain|application\/pdf)/.test(f.type)) l.download=f.name; l.click(); setTimeout(()=>URL.revokeObjectURL(u),6e4)}).catch(()=>toast('파일을 열지 못했습니다'))}},
+    else if(a==='pc'){FIND.wantPc=true; findRun($('#fq-i').value||FIND.q,true)}
+    else if(a==='open'){const x=(FIND.res[b.dataset.g]||[])[+b.dataset.k]; if(!x) return;
+      if(x.full) hp('/reveal?p='+encodeURIComponent(x.full)).then(r=>{if(!r) toast('탐색기에서 열지 못했습니다')});   // 탐색기에서 그 위치를 연다
+      else if(x.h&&x.h.kind==='file') x.h.getFile().then(f=>{const u=URL.createObjectURL(f), l=document.createElement('a'); l.href=u; l.target='_blank'; l.rel='noopener'; if(!/^(image\/|text\/plain|application\/pdf)/.test(f.type)) l.download=f.name; l.click(); setTimeout(()=>URL.revokeObjectURL(u),6e4)}).catch(()=>toast('파일을 열지 못했습니다'))}},
   sail:e=>{const li=e.target.closest('[data-id]'), b=e.target.closest('[data-a]'); if(li) return sailShow(+li.dataset.id.slice(5)); if(!b) return; const a=b.dataset.a;
     if(a==='sync') sailSync(true); else if(a==='open') ext(SAIL_URL); else if(a==='off'){localStorage.removeItem('gm0.sail.me');localStorage.removeItem('gm0.sail.view');localStorage.removeItem('gm0.sail.cache');SAIL.items=[];SAIL.at=0;SAIL.lock=false;sailSync()}},
   kfolder:e=>{const ed=e.target.closest('[data-ed]'), l=e.target.closest('[data-l]'); if(ed) return setLink(ed.dataset.ed); if(l){const u=S.links[l.dataset.l]; u?ext(u):setLink(l.dataset.l)}},
@@ -727,7 +740,7 @@ addEventListener('keydown',e=>{
   const k={'*':'×','/':'÷','-':'−','Enter':'=','Backspace':'⌫','Delete':'C'}[e.key]||e.key; if(/^[\d.+=%×÷−⌫C]$/.test(k)){e.preventDefault();ckey(k)}});
 
 /* ── 파일 찾기: 연결한 폴더 안에서 폴더 이름 → 파일 이름 → 파일 내용 순으로 찾는다 (읽기만 함) ── */
-const hasFS='showDirectoryPicker' in window, FIND={q:'',roots:[],busy:false,stop:false,n:0,msg:'',res:{dirs:[],files:[],hits:[]}};
+const hasFS='showDirectoryPicker' in window, FIND={q:'',roots:[],busy:false,stop:false,n:0,msg:'',mode:'',wantPc:true,res:{dirs:[],files:[],hits:[]}};
 txs('roots','readonly',st=>st.getAll()).then(a=>{FIND.roots=a||[];refresh()}).catch(()=>{});
 async function rootAdd(){if(!hasFS) return toast('크롬이나 엣지에서만 폴더를 연결할 수 있습니다');
   try{const h=await showDirectoryPicker({mode:'read'}); for(const r of FIND.roots) if(await r.h.isSameEntry(h)) return toast('이미 연결한 폴더입니다');
@@ -746,17 +759,30 @@ async function zipText(f,re){const tail=new DataView(await f.slice(Math.max(0,f.
 async function grepFile(h,name,kw){try{const ext=(name.split('.').pop()||'').toLowerCase();
     if(TXT.test(name)){const f=await h.getFile(); if(f.size>3e6) return ''; const buf=await f.arrayBuffer(); let t; try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('euc-kr').decode(buf)} return snip(t,kw)}
     if(ZIPX[ext]){const f=await h.getFile(); if(f.size>4e7) return ''; return snip(await zipText(f,ZIPX[ext]),kw)}}catch(e){} return ''}
-async function findRun(q){q=(q||'').trim(); if(!q) return; if(FIND.busy){FIND.stop=true; await FIND.job}
-  const R={dirs:[],files:[],hits:[]}, kw=q.toLowerCase(); Object.assign(FIND,{q,res:R,busy:true,stop:false,n:0,msg:''}); refresh(); let denied=0;
-  const walk=async(dir,path,depth)=>{if(FIND.stop||depth>14) return;
-    for await(const [name,h] of dir.entries()){if(FIND.stop) return; if(name.startsWith('.')||name.startsWith('~$')||name==='node_modules'||name==='$RECYCLE.BIN') continue; FIND.n++; const p=path+' / '+name;
-      if(h.kind==='directory'){if(name.toLowerCase().includes(kw)&&R.dirs.length<200) R.dirs.push({name,path,h}); try{await walk(h,p,depth+1)}catch(e){}}
-      else{if(name.toLowerCase().includes(kw)&&R.files.length<300) R.files.push({name,path,h}); if(R.hits.length<200){const sn=await grepFile(h,name,kw); if(sn) R.hits.push({name,path,h,snip:sn})}}
-      if(FIND.n%150===0){refresh(); await new Promise(r=>setTimeout(r))}}};
-  FIND.job=(async()=>{for(const r of FIND.roots){if(FIND.stop) break; if(!await rootOk(r)){denied++;continue} try{await walk(r.h,r.name,0)}catch(e){}}
-    FIND.busy=false; FIND.msg=(FIND.stop?'멈춤':'')+(denied?` 허용하지 않은 폴더 ${denied}개 제외`:''); refresh()})(); await FIND.job}
+/* 컴퓨터 전체 찾기: 윈도우 연결 설정 파일이 띄우는 찾기 도우미(http://localhost:41041)에 묻는다. 도우미는 이 사이트의 요청에만 답한다 */
+const HP='http://localhost:41041', isWin=/Windows/.test(navigator.userAgent);
+async function hp(path,ms){const c=new AbortController(), t=setTimeout(()=>c.abort(),ms||2500); try{const r=await fetch(HP+path,{signal:c.signal,cache:'no-store'}); return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}}
+async function hpUp(){if(await hp('/ping',1200)) return true; if(!isWin) return false; location.href='zeromile://search'; for(let i=0;i<14;i++){await new Promise(r=>setTimeout(r,600)); if(await hp('/ping',1200)) return true} return false}
+async function findRun(q,ask){q=(q||'').trim(); if(!q) return; if(FIND.busy){FIND.stop=true; await FIND.job}
+  const R={dirs:[],files:[],hits:[]}, kw=q.toLowerCase(); Object.assign(FIND,{q,res:R,busy:true,stop:false,n:0,msg:''}); refresh();
+  FIND.job=(async()=>{
+    if(FIND.wantPc&&isWin&&await hpUp()){FIND.mode='pc'; if(!S.ui.helper){S.ui.helper=true;save();dockDraw()}
+      await hp('/search?q='+encodeURIComponent(q)); let miss=0;
+      for(;;){await new Promise(r=>setTimeout(r,700)); if(FIND.stop){await hp('/stop'); FIND.msg='멈춤'; break}
+        const st=await hp('/poll',6000); if(!st){if(++miss>4){FIND.msg='찾기 도우미와 연결이 끊겼습니다'; break} continue} miss=0; if(st.q!==q) continue;
+        const m=a=>(a||[]).map(x=>({name:x.n,path:x.p,full:x.f,snip:x.s||''})); FIND.res={dirs:m(st.dirs),files:m(st.files),hits:m(st.hits)}; FIND.n=st.scanned||0; FIND.msg=st.note||''; if(st.done) break; refresh()}
+      FIND.busy=false; refresh(); return}
+    FIND.mode='roots'; if(FIND.wantPc&&isWin&&ask){FIND.busy=false; refresh(); return needSetup('컴퓨터 전체 찾기')}
+    let denied=0;
+    const walk=async(dir,path,depth)=>{if(FIND.stop||depth>14) return;
+      for await(const [name,h] of dir.entries()){if(FIND.stop) return; if(name.startsWith('.')||name.startsWith('~$')||name==='node_modules'||name==='$RECYCLE.BIN') continue; FIND.n++; const p=path+' / '+name;
+        if(h.kind==='directory'){if(name.toLowerCase().includes(kw)&&R.dirs.length<300) R.dirs.push({name,path,h}); try{await walk(h,p,depth+1)}catch(e){}}
+        else{if(name.toLowerCase().includes(kw)&&R.files.length<500) R.files.push({name,path,h}); if(R.hits.length<300){const sn=await grepFile(h,name,kw); if(sn) R.hits.push({name,path,h,snip:sn})}}
+        if(FIND.n%150===0){refresh(); await new Promise(r=>setTimeout(r))}}};
+    for(const r of FIND.roots){if(FIND.stop) break; if(!await rootOk(r)){denied++;continue} try{await walk(r.h,r.name,0)}catch(e){}}
+    FIND.busy=false; FIND.msg=(FIND.stop?'멈춤':'')+(denied?` 허용하지 않은 폴더 ${denied}개 제외`:'')+(!FIND.roots.length?(isWin?'윈도우 연결 설정을 하면 컴퓨터 전체에서 찾습니다. 지금은 연결한 폴더가 없습니다':'이 기기에서는 「폴더 연결」로 고른 폴더 안에서만 찾습니다'):''); refresh()})(); await FIND.job}
 $('#sfi').innerHTML=ic('search'); $('#sf button').innerHTML=ic('search');
-$('#sf').onsubmit=e=>{e.preventDefault(); const q=$('#sq').value.trim(); openApp('find'); if(q){$('#fq-i').value=q; findRun(q)} else $('#fq-i').focus()};
+$('#sf').onsubmit=e=>{e.preventDefault(); const q=$('#sq').value.trim(); openApp('find'); if(q){$('#fq-i').value=q; findRun(q,true)} else $('#fq-i').focus()};
 
 /* ── 잠금: 30분마다 코드를 넣어야 조작할 수 있다. 화면 가림용(공개 저장소라 보안 장치가 아님) ── */
 const LOCK_MS=18e5, LOCK_KEY='48bf2e27';
