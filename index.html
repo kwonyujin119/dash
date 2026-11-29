@@ -1222,13 +1222,14 @@ SAIL.me=sailMe(); sailSync(); setInterval(()=>sailSync(),3e5);
 const GM={url:'',tok:lsj('gm0.srv.tok')||'',ok:false,auth:false,sid:'',st:null};
 async function gmFetch(path,opt){opt=opt||{}; const c=new AbortController(), t=setTimeout(()=>c.abort(),opt.ms||10000);
   try{return await fetch(GM.url+path,Object.assign({cache:'no-store',signal:c.signal},opt,{headers:Object.assign({'X-GM':'1'},GM.tok?{Authorization:'Bearer '+GM.tok}:{},opt.headers||{})}))}finally{clearTimeout(t)}}
-async function gmJson(path,opt){let r; try{r=await gmFetch(path,opt)}catch(e){GM.ok=false; throw new Error('OFFLINE')} let j=null; try{j=await r.json()}catch(e){}
+async function gmJson(path,opt){let r; try{r=await gmFetch(path,opt)}catch(e){setTimeout(gmCheck,1500); throw new Error('OFFLINE')} let j=null; try{j=await r.json()}catch(e){}
   if(r.status===401){GM.auth=false; throw new Error('AUTH')} if(!r.ok||!j||j.ok===false) throw new Error((j&&j.error)||'HTTP_'+r.status); return j}
 async function gmFind(){const cands=[]; if(isWin) cands.push('http://localhost:4849');
-  try{const j=await (await fetch('server-url.json?t='+Date.now(),{cache:'no-store'})).json(), u=String(j.url||'').replace(/\/+$/,''); if(/^https:\/\/[a-z0-9.\-]+$/i.test(u)) cands.push(u)}catch(e){}
+  const pub=(await Promise.all(['server-url.json?t='+Date.now(),'https://raw.githubusercontent.com/kwonyujin119/dash/main/server-url.json?t='+Date.now()].map(async src=>{try{const c=new AbortController(), t=setTimeout(()=>c.abort(),5000), j=await (await fetch(src,{cache:'no-store',signal:c.signal})).json(); clearTimeout(t); const u=String(j.url||'').replace(/\/+$/,''); return /^https:\/\/[a-z0-9.\-]+$/i.test(u)?{u,ts:+j.ts||0}:null}catch(e){return null}}))).filter(Boolean).sort((a,b)=>b.ts-a.ts);
+  for(const x of pub) cands.push(x.u);
   const sv=lsj('gm0.srv.url'); if(sv&&/^https?:\/\//.test(sv)) cands.push(sv);
-  for(const u of [...new Set(cands)]){try{const c=new AbortController(), t=setTimeout(()=>c.abort(),4500), r=await fetch(u+'/api/gm/ping',{cache:'no-store',signal:c.signal,headers:GM.tok?{Authorization:'Bearer '+GM.tok}:{}}); clearTimeout(t); const j=await r.json();
-      if(j&&j.app==='gongmile'){Object.assign(GM,{url:u,ok:true,auth:!!j.auth,sid:j.sid||'',pub:j}); try{localStorage.setItem('gm0.srv.url',JSON.stringify(u))}catch(e){} return true}}catch(e){}}
+  for(const u of [...new Set(cands)]){try{const c=new AbortController(), t=setTimeout(()=>c.abort(),/^http:\/\/localhost/.test(u)?2500:8000), r=await fetch(u+'/api/gm/ping',{cache:'no-store',signal:c.signal,headers:GM.tok?{Authorization:'Bearer '+GM.tok}:{}}); clearTimeout(t); const j=await r.json();
+      if(j&&j.app==='gongmile'){Object.assign(GM,{url:u,ok:true,auth:!!j.auth,sid:j.sid||'',pub:j,miss:0}); try{localStorage.setItem('gm0.srv.url',JSON.stringify(u))}catch(e){} return true}}catch(e){}}
   GM.ok=false; return false}
 function gmPaint(){const b=$('#dbb'), on=GM.ok&&GM.auth&&S.ui.sync!==false; b.className='btn '+(on?'ok':GM.ok?'warn':''); b.title=GM.ok?'PC 서버가 응답하고 있습니다':'PC 서버가 응답하지 않습니다 (PC 와 서버가 켜져 있는지 확인)'; b.innerHTML=`<i></i><span>${on?'서버 정상 작동 중':GM.ok&&!GM.auth?'서버 작동 중 · 코드 필요':GM.ok?'서버 작동 중 · 공유 꺼 둠':'서버 꺼짐'}</span>`; const w=$('#w-pcdb'), a=document.activeElement; if(w&&!(w.contains(a)&&a.matches('input'))) RENDER.pcdb(w.querySelector('.wb'));
   const nb=document.querySelector('#nav [data-app=pcdb]'); if(nb){let st=nb.querySelector('.st'); if(!st){st=document.createElement('em'); st.style.fontStyle='normal'; nb.appendChild(st)} st.className='st '+(on?'ok':GM.ok?'':'off'); st.textContent=on?'정상':GM.ok&&!GM.auth?'코드 필요':GM.ok?'꺼 둠':'꺼짐'} $('#mb').classList.toggle('warn',S.ui.sync!==false&&!on);
@@ -1301,9 +1302,9 @@ async function sync(manual){if(S.ui.sync===false||SYN.busy||locked()) return; if
     if(manual) toast(m==='OFFLINE'?'PC 서버에 닿지 않습니다 (PC 와 서버가 켜져 있는지 확인)':m==='AUTH'?'접속코드를 넣어 주세요':SYN.err)}
   SYN.busy=false; if(touched) draw(); refresh(); gmPaint(); if(SYN.again) syncSoon()}
 // 서버가 살아 있는지 30초마다 가볍게 확인한다(공유를 꺼 두었거나 코드를 아직 안 넣었어도 표시가 맞게)
-async function gmCheck(){if(SYN.busy||document.hidden) return; const was=GM.ok+'/'+GM.auth; if(!GM.url){await gmFind()} else{try{const c=new AbortController(), t=setTimeout(()=>c.abort(),4500), r=await fetch(GM.url+'/api/gm/ping',{cache:'no-store',signal:c.signal,headers:GM.tok?{Authorization:'Bearer '+GM.tok}:{}}); clearTimeout(t); const j=await r.json(); GM.ok=!!(j&&j.app==='gongmile'); GM.auth=GM.ok&&!!j.auth; if(GM.ok){const o=JSON.stringify(GM.pub||{}); GM.pub=j; if(o!==JSON.stringify(j)) gmPaint()}}catch(e){GM.ok=false; await gmFind()}}
+async function gmCheck(){if(SYN.busy||document.hidden) return; const was=GM.ok+'/'+GM.auth, had=GM.ok, auth0=GM.auth; if(!GM.url){await gmFind()} else{try{const c=new AbortController(), t=setTimeout(()=>c.abort(),/^http:\/\/localhost/.test(GM.url)?4500:9000), r=await fetch(GM.url+'/api/gm/ping',{cache:'no-store',signal:c.signal,headers:GM.tok?{Authorization:'Bearer '+GM.tok}:{}}); clearTimeout(t); const j=await r.json(); GM.ok=!!(j&&j.app==='gongmile'); GM.auth=GM.ok&&!!j.auth; if(GM.ok){GM.miss=0; const o=JSON.stringify(GM.pub||{}); GM.pub=j; if(o!==JSON.stringify(j)) gmPaint()}}catch(e){if(!await gmFind()){GM.miss=(GM.miss||0)+1; if(had&&GM.miss<2){GM.ok=true; GM.auth=auth0; setTimeout(gmCheck,8000)}}}}
   if(was!==GM.ok+'/'+GM.auth){gmPaint(); if(GM.ok&&GM.auth) sync()}}
-setInterval(gmCheck,30000);
+setInterval(gmCheck,30000); document.addEventListener('visibilitychange',()=>{if(!document.hidden) gmCheck()}); addEventListener('online',()=>gmCheck());
 gmPaint(); setInterval(()=>{if(!document.hidden) sync()},60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden) sync()}); syncSoon();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-SAIL.at>6e4) sailSync()});
 addEventListener('storage',e=>{if(e.key==='ictc.me'||e.key==='ictc.viewPin') sailSync()});

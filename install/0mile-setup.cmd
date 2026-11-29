@@ -36,7 +36,7 @@ try {
 ' 0mile: starts the Win+Shift+D listener with no window.
 Dim d
 d = CreateObject("Scripting.FileSystemObject").GetParentFolderName(WScript.ScriptFullName)
-CreateObject("WScript.Shell").Run "__HL__powershell.exe -NoProfile -ExecutionPolicy Bypass -File """ & d & "\hotkey.ps1""", 0, False
+CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -File """ & d & "\hotkey.ps1""", 0, False
 '@
   $lv = @'
 ' 0mile: runs the zeromile:// launcher with no window. Only the five known names get through.
@@ -49,25 +49,61 @@ re.Pattern = "^zeromile:(//)?(mypc|kakao|split|unsplit|search)/?$"
 If Not re.Test(u) Then WScript.Quit
 Set m = re.Execute(u)
 d = CreateObject("Scripting.FileSystemObject").GetParentFolderName(WScript.ScriptFullName)
-CreateObject("WScript.Shell").Run "__HL__powershell.exe -NoProfile -ExecutionPolicy Bypass -File """ & d & "\launch.ps1"" zeromile://" & m(0).SubMatches(1), 0, False
+CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -File """ & d & "\launch.ps1"" zeromile://" & m(0).SubMatches(1), 0, False
 '@
-  # conhost --headless gives PowerShell no window at all (not even a flash). If it does not work on this PC we go back to the plain way below.
-  $conhost = "$env:SystemRoot\System32\conhost.exe"
-  $headless = Test-Path $conhost
-  $hlFile = Join-Path $dir 'headless.txt'
-  function Write-Launchers {
-    $pre = ''; if ($headless) { $pre = 'conhost.exe --headless ' }
-    [IO.File]::WriteAllText((Join-Path $dir 'hotkey.vbs'), $hv.Replace('__HL__', $pre), [Text.Encoding]::ASCII)
-    [IO.File]::WriteAllText((Join-Path $dir 'launch.vbs'), $lv.Replace('__HL__', $pre), [Text.Encoding]::ASCII)
-    if ($headless) { [IO.File]::WriteAllText($hlFile, '1', [Text.Encoding]::ASCII) } else { Remove-Item $hlFile -ErrorAction SilentlyContinue }
-  }
   function Stop-Helper($name) { Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like "*0mile\$name*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force } }
   function Test-Helper($name) { [bool](Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like "*0mile\$name*" }) }
+  # stop the running helpers first so their files can be replaced
+  Stop-Helper 'hotkey.ps1'; Stop-Helper 'search.ps1'; Start-Sleep -Milliseconds 600
+  Remove-Item (Join-Path $dir 'headless.txt') -ErrorAction SilentlyContinue
+  Get-ChildItem $dir -Filter '*.dll' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+  [IO.File]::WriteAllText((Join-Path $dir 'hotkey.vbs'), $hv, [Text.Encoding]::ASCII)
+  [IO.File]::WriteAllText((Join-Path $dir 'launch.vbs'), $lv, [Text.Encoding]::ASCII)
+  # ---- windowless starter: a tiny program with no console of its own that starts PowerShell with "create no window".
+  #      Nothing can flash on screen this way. It only accepts the fixed names below. If this PC will not build or run it, we fall back to VBScript.
+  $runExe = Join-Path $dir '0mile-run.exe'
+  $runSrc = @'
+using System; using System.Diagnostics; using System.IO; using System.Text.RegularExpressions;
+public static class ZmRun {
+  [STAThread] public static int Main(string[] a) {
+    try {
+      if (a.Length < 1) return 1;
+      string dir = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
+      string script, extra = "";
+      if (a[0] == "hotkey") script = "hotkey.ps1";
+      else if (a[0] == "search") script = "search.ps1";
+      else {
+        Match m = Regex.Match(a[0], "^zeromile:(//)?(mypc|kakao|split|unsplit|search)/?$");
+        if (!m.Success) return 1;
+        script = "launch.ps1"; extra = " zeromile://" + m.Groups[2].Value;
+      }
+      ProcessStartInfo si = new ProcessStartInfo();
+      si.FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell\\v1.0\\powershell.exe");
+      si.Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + Path.Combine(dir, script) + "\"" + extra;
+      si.UseShellExecute = false; si.CreateNoWindow = true; si.WorkingDirectory = dir;
+      Process.Start(si);
+      return 0;
+    } catch { return 1; }
+  }
+}
+'@
+  $exeOk = $false
+  try {
+    Remove-Item $runExe -Force -ErrorAction SilentlyContinue
+    Add-Type -TypeDefinition $runSrc -OutputAssembly $runExe -OutputType WindowsApplication -ErrorAction Stop
+    $exeOk = Test-Path $runExe
+  } catch { $exeOk = $false }
   Write-Launchers
 
   # ---- shared: find windows, put Claude on the left half and 0mile on the right half ----
   $gm = @'
-Add-Type @"
+function Use-Cs($name, $src) {
+  # load the compiled copy if there is one; compile once and keep it otherwise (the compiler is a console program: running it every time could flash a window)
+  $dll = Join-Path $PSScriptRoot ($name + '.dll')
+  if (Test-Path $dll) { try { Add-Type -Path $dll -ErrorAction Stop; return } catch {} }
+  try { Add-Type -TypeDefinition $src -OutputAssembly $dll -ErrorAction Stop; Add-Type -Path $dll -ErrorAction Stop } catch { Add-Type -TypeDefinition $src }
+}
+$gmSrc = @"
 using System; using System.Text; using System.Runtime.InteropServices;
 public class GmWin {
   public delegate bool EnumProc(IntPtr h, IntPtr l);
@@ -124,6 +160,7 @@ public class GmWin {
   }
 }
 "@
+Use-Cs 'gmwin' $gmSrc
 function Get-GmClaude {
   $p = Get-Process -Name 'claude' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
   if ($p) { return $p.MainWindowHandle }
@@ -146,6 +183,7 @@ function Invoke-GmSplit {
 function Invoke-GmUnsplit { [GmWin]::Unsplit((Get-GmSelf)) }
 '@
   [IO.File]::WriteAllText((Join-Path $dir 'gm.ps1'), $gm, $utf8)
+  try { . (Join-Path $dir 'gm.ps1') } catch {}   # builds gmwin.dll now, while this window is open
 
   # ---- Win+D: ask Explorer to stop using it (takes effect after signing out and in again) ----
   $adv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
@@ -158,8 +196,8 @@ function Invoke-GmUnsplit { [GmWin]::Unsplit((Get-GmSelf)) }
   $body = @'
 . (Join-Path $PSScriptRoot 'gm.ps1')
 # start the helper the 0mile page talks to (file search, "Windows connected" light). It quits by itself if one is already running.
-try { if (Test-Path (Join-Path $PSScriptRoot 'headless.txt')) { Start-Process -FilePath "$env:SystemRoot\System32\conhost.exe" -ArgumentList '--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'search.ps1') + '"') -WindowStyle Hidden } else { Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'search.ps1') + '"') -WindowStyle Hidden } } catch {}
-Add-Type @"
+try { if (Test-Path (Join-Path $PSScriptRoot '0mile-run.exe')) { Start-Process -FilePath (Join-Path $PSScriptRoot '0mile-run.exe') -ArgumentList 'search' } else { Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'search.ps1') + '"') -WindowStyle Hidden } } catch {}
+$hkSrc = @"
 using System; using System.Runtime.InteropServices;
 public class GmHotkey {
   [StructLayout(LayoutKind.Sequential)] public struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam; public IntPtr lParam; public uint time; public int x; public int y; }
@@ -168,6 +206,7 @@ public class GmHotkey {
   [DllImport("user32.dll")] public static extern UIntPtr SetTimer(IntPtr hWnd, UIntPtr id, uint ms, IntPtr proc);
 }
 "@
+Use-Cs 'gmhotkey' $hkSrc
 # MOD_SHIFT 0x4 + MOD_WIN 0x8 + MOD_NOREPEAT 0x4000, 'D' = 0x44
 # id 1: Win+Shift+D (MOD_SHIFT 0x4 + MOD_WIN 0x8 + MOD_NOREPEAT 0x4000)   id 2: Win+D (MOD_WIN + MOD_NOREPEAT)   'D' = 0x44
 # Win+D belongs to Windows ("show desktop") until Explorer is told to give it up (DisabledHotkeys) and restarted,
@@ -194,26 +233,25 @@ while ([GmHotkey]::GetMessage([ref]$m, [IntPtr]::Zero, 0, 0) -gt 0) {
 '@
   $body = $body.Replace('__BROWSER__', $browser).Replace('__URL__', $url)
   [IO.File]::WriteAllText($script, $body, $utf8)
-  Stop-Helper 'hotkey.ps1'
   $sh = New-Object -ComObject WScript.Shell
   $lnk = $sh.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) '0mile hotkey.lnk'))
-  if ($vbsOk) { $lnk.TargetPath = $wscript; $lnk.Arguments = "`"$dir\hotkey.vbs`"" }
-  elseif ($headless) { $lnk.TargetPath = $conhost; $lnk.Arguments = "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$script`"" }
-  else { $lnk.TargetPath = $psExe; $lnk.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`"" }
   $lnk.WindowStyle = 7
   $lnk.Description = '0mile - Win+Shift+D'
-  $lnk.Save()
-  Start-Process -FilePath $lnk.TargetPath -ArgumentList $lnk.Arguments -WindowStyle Hidden
-  Start-Sleep -Seconds 7
-  $hotkeyOk = Test-Helper 'hotkey.ps1'
-  if (-not $hotkeyOk -and $headless) {
-    # the no-window way did not start on this PC: go back to the plain way
-    $headless = $false
-    Write-Launchers
-    if (-not $vbsOk) { $lnk.TargetPath = $psExe; $lnk.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`""; $lnk.Save() }
+  function Set-Starter {
+    if ($exeOk) { $lnk.TargetPath = $runExe; $lnk.Arguments = 'hotkey' }
+    elseif ($vbsOk) { $lnk.TargetPath = $wscript; $lnk.Arguments = "`"$dir\hotkey.vbs`"" }
+    else { $lnk.TargetPath = $psExe; $lnk.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`"" }
+    $lnk.Save()
     Start-Process -FilePath $lnk.TargetPath -ArgumentList $lnk.Arguments -WindowStyle Hidden
     Start-Sleep -Seconds 7
-    $hotkeyOk = Test-Helper 'hotkey.ps1'
+    return (Test-Helper 'hotkey.ps1')
+  }
+  $hotkeyOk = Set-Starter
+  if (-not $hotkeyOk -and $exeOk) {
+    # the windowless starter did not work on this PC (blocked by a security rule?): remove it and use the next way
+    $script:exeOk = $false; $exeOk = $false
+    Remove-Item $runExe -Force -ErrorAction SilentlyContinue
+    $hotkeyOk = Set-Starter
   }
 
   # ---- 3) whole-computer search helper: http://localhost:41041 (answers the 0mile site only) ----
@@ -360,7 +398,13 @@ public static class ZmWalk {
   public static void WarmIn(string root) { One(root, null, null, 0); }
 }
 "@
-try { Add-Type -TypeDefinition $cs; $state.fast = $true; [ZmWalk]::Warm() } catch {}
+function Use-Cs($name, $src) {
+  # load the compiled copy if there is one; compile once and keep it otherwise (the compiler is a console program: running it every time could flash a window)
+  $dll = Join-Path $PSScriptRoot ($name + '.dll')
+  if (Test-Path $dll) { try { Add-Type -Path $dll -ErrorAction Stop; return } catch {} }
+  try { Add-Type -TypeDefinition $src -OutputAssembly $dll -ErrorAction Stop; Add-Type -Path $dll -ErrorAction Stop } catch { Add-Type -TypeDefinition $src }
+}
+try { Use-Cs 'zmwalk' $cs; $state.fast = $true; [ZmWalk]::Warm() } catch {}
 
 $worker = {
   param($state, $q, $id)
@@ -502,7 +546,7 @@ while ($listener.IsListening) {
   $sbody = $sbody.Replace('__ORIGIN__', ([Uri]$url).GetLeftPart([UriPartial]::Authority)).Replace('__BROWSER__', $browser)
   [IO.File]::WriteAllText($search, $sbody, $utf8)
   Stop-Helper 'search.ps1'
-  if ($headless) { Start-Process -FilePath $conhost -ArgumentList '--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $search + '"') -WindowStyle Hidden }
+  if ($exeOk) { Start-Process -FilePath $runExe -ArgumentList 'search' }
   else { Start-Process -FilePath $psExe -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $search + '"') -WindowStyle Hidden }   # start it now; from the next sign-in hotkey.ps1 starts it
 
   # ---- 2) zeromile:// -> split / unsplit / search helper / This PC / KakaoTalk (these only) ----
@@ -511,7 +555,7 @@ while ($listener.IsListening) {
 param([string]$u)
 if ($u -match '^zeromile:(//)?(mypc|kakao|split|unsplit|search)/?$') { $name = $Matches[2] } else { exit }
 if ($name -eq 'search') {
-  if (Test-Path (Join-Path $PSScriptRoot 'headless.txt')) { Start-Process -FilePath "$env:SystemRoot\System32\conhost.exe" -ArgumentList '--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'search.ps1') + '"') -WindowStyle Hidden } else { Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'search.ps1') + '"') -WindowStyle Hidden }
+  if (Test-Path (Join-Path $PSScriptRoot '0mile-run.exe')) { Start-Process -FilePath (Join-Path $PSScriptRoot '0mile-run.exe') -ArgumentList 'search' } else { Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'search.ps1') + '"') -WindowStyle Hidden }
   exit
 }
 if ($name -eq 'mypc') { Start-Process explorer.exe 'shell:MyComputerFolder'; exit }
@@ -533,8 +577,8 @@ if ($name -eq 'split') { Invoke-GmSplit } else { Invoke-GmUnsplit }
   New-Item -Path "$key\shell\open\command" -Force | Out-Null
   Set-ItemProperty -Path $key -Name '(default)' -Value 'URL:0mile'
   New-ItemProperty -Path $key -Name 'URL Protocol' -Value '' -PropertyType String -Force | Out-Null
-  if ($vbsOk) { Set-ItemProperty -Path "$key\shell\open\command" -Name '(default)' -Value "`"$wscript`" `"$dir\launch.vbs`" `"%1`"" }
-  elseif ($headless) { Set-ItemProperty -Path "$key\shell\open\command" -Name '(default)' -Value "`"$conhost`" --headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$launch`" `"%1`"" }
+  if ($exeOk) { Set-ItemProperty -Path "$key\shell\open\command" -Name '(default)' -Value "`"$runExe`" `"%1`"" }
+  elseif ($vbsOk) { Set-ItemProperty -Path "$key\shell\open\command" -Name '(default)' -Value "`"$wscript`" `"$dir\launch.vbs`" `"%1`"" }
   else { Set-ItemProperty -Path "$key\shell\open\command" -Name '(default)' -Value "`"$psExe`" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$launch`" `"%1`"" }
 
   Write-Host ''
@@ -547,9 +591,9 @@ if ($name -eq 'split') { Invoke-GmSplit } else { Invoke-GmUnsplit }
   Write-Host '  [완료] 0mile 의 전체 화면 켜기 · 내컴퓨터 · 카카오톡 · 컴퓨터 전체 파일 찾기가 연결됐습니다.' -ForegroundColor Green
   Write-Host ''
   Write-Host '  [완료] 윈도우 연결은 로그인하면 스스로 켜집니다(화면에 「윈도우 연결됨」).' -ForegroundColor Green
-  if ($headless) { Write-Host '  [완료] 파워쉘 창 없이 실행합니다 (창 없는 방식).' -ForegroundColor Green }
-  elseif ($vbsOk) { Write-Host '  [참고] 창 없는 방식이 이 PC 에서 안 돼 숨김 방식으로 실행합니다. 파워쉘 창이 계속 보이면 이 줄을 알려 주세요.' -ForegroundColor Yellow }
-  else { Write-Host '  [참고] 이 PC 는 창 없는 방식과 VBScript 가 모두 막혀 있어, 실행할 때 파워쉘 창이 잠깐 보일 수 있습니다.' -ForegroundColor Yellow }
+  if ($exeOk) { Write-Host '  [완료] 파워쉘 창 없이 실행합니다 (창 없는 시작 프로그램 방식).' -ForegroundColor Green }
+  elseif ($vbsOk) { Write-Host '  [참고] 창 없는 시작 프로그램을 이 PC 에서 쓸 수 없어 VBScript 숨김 방식으로 실행합니다.' -ForegroundColor Yellow }
+  else { Write-Host '  [참고] 이 PC 는 두 방식이 모두 막혀 있어, 실행할 때 파워쉘 창이 잠깐 보일 수 있습니다.' -ForegroundColor Yellow }
   Start-Sleep -Seconds 2
   Write-Host '  [완료] kwonyujin 폴더의 바로가기는 브라우저 탭이 아니라 앱 창으로 열립니다.' -ForegroundColor Green
   if (Test-Helper 'search.ps1') { Write-Host '  [완료] 파일 찾기 도우미: 모든 드라이브를 동시에 찾고, 파일 이름을 기억해 두 번째부터는 바로 찾습니다.' -ForegroundColor Green }
