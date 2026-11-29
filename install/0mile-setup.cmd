@@ -465,7 +465,13 @@ while ($listener.IsListening) {
     elseif ($req.Headers['Origin'] -ne $Allowed) { $res.StatusCode = 403 }   # only the 0mile site may ask
     else {
       $path = $req.Url.AbsolutePath
-      if ($path -eq '/ping') { Send-Json $res @{ ok = $true } }
+      if ($path -eq '/ping') { Send-Json $res @{ ok = $true; v = 2 } }
+      elseif ($path -eq '/app') {
+        # open a web address as an app window (no tabs, no address bar). https only, plain characters only.
+        $u = Get-Param $req 'u'
+        if ($u.Length -le 300 -and $u -cmatch '^https://[A-Za-z0-9.\-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~/%\-]*)?(\?[A-Za-z0-9._~/%&=+\-]*)?(#[A-Za-z0-9._~/%&=+\-]*)?$') { Start-Process -FilePath '__BROWSER__' -ArgumentList ('--app=' + $u); Send-Json $res @{ ok = $true } }
+        else { $res.StatusCode = 400 }
+      }
       elseif ($path -eq '/search') {
         $q = (Get-Param $req 'q').Trim()
         if ($q.Length -lt 1 -or $q.Length -gt 60) { $res.StatusCode = 400 }
@@ -493,7 +499,7 @@ while ($listener.IsListening) {
   try { $res.Close() } catch {}
 }
 '@
-  $sbody = $sbody.Replace('__ORIGIN__', ([Uri]$url).GetLeftPart([UriPartial]::Authority))
+  $sbody = $sbody.Replace('__ORIGIN__', ([Uri]$url).GetLeftPart([UriPartial]::Authority)).Replace('__BROWSER__', $browser)
   [IO.File]::WriteAllText($search, $sbody, $utf8)
   Stop-Helper 'search.ps1'
   if ($headless) { Start-Process -FilePath $conhost -ArgumentList '--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $search + '"') -WindowStyle Hidden }
@@ -545,6 +551,7 @@ if ($name -eq 'split') { Invoke-GmSplit } else { Invoke-GmUnsplit }
   elseif ($vbsOk) { Write-Host '  [참고] 창 없는 방식이 이 PC 에서 안 돼 숨김 방식으로 실행합니다. 파워쉘 창이 계속 보이면 이 줄을 알려 주세요.' -ForegroundColor Yellow }
   else { Write-Host '  [참고] 이 PC 는 창 없는 방식과 VBScript 가 모두 막혀 있어, 실행할 때 파워쉘 창이 잠깐 보일 수 있습니다.' -ForegroundColor Yellow }
   Start-Sleep -Seconds 2
+  Write-Host '  [완료] kwonyujin 폴더의 바로가기는 브라우저 탭이 아니라 앱 창으로 열립니다.' -ForegroundColor Green
   if (Test-Helper 'search.ps1') { Write-Host '  [완료] 파일 찾기 도우미: 모든 드라이브를 동시에 찾고, 파일 이름을 기억해 두 번째부터는 바로 찾습니다.' -ForegroundColor Green }
   Write-Host '  참고: 전체 화면을 켜면 작업 표시줄이 자동 숨김으로 바뀌고, 끄면 원래대로 돌아옵니다.'
   Write-Host '  지우려면: 시작프로그램 폴더(Win+R -> shell:startup)의 [0mile hotkey] 를 지우고,'

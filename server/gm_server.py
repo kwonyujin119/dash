@@ -16,7 +16,7 @@ r"""
 import datetime, hashlib, json, os, re, secrets, shutil, sqlite3, sys, threading, time, urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-VERSION = '1.5'
+VERSION = '1.6'
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, 'data')
 CONF_PATH = os.path.join(DATA, 'config.json')
@@ -555,6 +555,21 @@ class H(BaseHTTPRequestHandler):
             if path == '/api/gm/logout':
                 q('DELETE FROM sessions WHERE token=?', (u['token'],), commit=True)
                 return self.send(200, {'ok': True})
+            if path == '/api/gm/ghtoken':
+                # 1.6: 서버가 켜진 PC에서 연 화면만(공개 주소를 거치지 않고) GitHub 토큰을 넣을 수 있다. 토큰은 data\\config.json 에만 남고 화면으로 돌려주지 않는다
+                host = (self.headers.get('Host') or '').split(':')[0].lower()
+                if self.client_address[0] not in ('127.0.0.1', '::1') or host not in ('localhost', '127.0.0.1') or self.headers.get('CF-Connecting-IP') or self.headers.get('CF-Ray') or self.headers.get('X-Forwarded-For'):
+                    return self.err(403, '토큰은 서버가 켜진 PC에서만 넣을 수 있습니다')
+                m = re.fullmatch(r'\s*(github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{20,})\s*', str(self.body_json().get('token') or ''))
+                if not m:
+                    return self.err(400, 'github_pat_ 또는 ghp_ 로 시작하는 토큰을 붙여 넣으세요')
+                CONF['github_token'] = m.group(1)
+                write_conf(CONF)
+                print('[주소] GitHub 토큰을 화면에서 받아 저장했습니다', flush=True)
+                PUBLISH_STATE['msg'] = '공개 주소가 생기면 등록합니다'
+                if TUNNEL_URL[0]:
+                    publish_url(TUNNEL_URL[0])
+                return self.send(200, {'ok': True, 'registered': PUBLISH_STATE.get('url') == TUNNEL_URL[0] and bool(TUNNEL_URL[0]), 'msg': PUBLISH_STATE['msg']})
             if path == '/api/gm/push':
                 b = self.body_json(limit=8 * 1024 * 1024)
                 items = b.get('items')
