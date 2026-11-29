@@ -78,6 +78,8 @@ public class MainActivity extends Activity {
       btn(Api.KNAMES[i] + " 위젯 추가", new View.OnClickListener() { @Override public void onClick(View v) { pinWidget(cls); } });
     }
 
+    btn("스케줄러 위젯 추가 (주간 시간표)", new View.OnClickListener() { @Override public void onClick(View v) { pinWidget(WeekWidget.class); } });
+
     head("3. 바로 열기");
     for (int i = 0; i < Api.KINDS.length; i++) {
       final String kind = Api.KINDS[i];

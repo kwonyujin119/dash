@@ -4,5 +4,6 @@
   <string name="widget">SAIL:41 일정표</string>
   <string name="widget_tasks">SAIL:41 주요업무</string>
   <string name="widget_personal">SAIL:41 개인업무</string>
+  <string name="widget_week">SAIL:41 스케줄러 (주간 시간표)</string>
   <string name="loading">불러오는 중…</string>
 </resources>

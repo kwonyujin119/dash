@@ -22,7 +22,7 @@ public class TodayWidget extends AppWidgetProvider {
 
   String kind() { return "schedule"; }
 
-  static void refreshAll(Context c) { for (Class<?> k : ALL) c.sendBroadcast(new Intent(c, k).setAction(REFRESH)); }
+  static void refreshAll(Context c) { for (Class<?> k : ALL) c.sendBroadcast(new Intent(c, k).setAction(REFRESH)); c.sendBroadcast(new Intent(c, WeekWidget.class).setAction(REFRESH)); }
 
   @Override public void onReceive(final Context ctx, Intent in) {
     super.onReceive(ctx, in);
