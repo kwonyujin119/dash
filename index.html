@@ -205,6 +205,7 @@ body.pin .main{padding-bottom:calc(var(--dockH) + 14px)}
 #veil.on,#inst.on,#iv.on{display:grid}
 #iv{position:absolute;inset:0;background:rgba(11,15,23,.42);z-index:61;display:none;place-items:center}
 #ivb h2{margin:0 0 4px;font-size:23px;line-height:1.35}
+#ivb a.btn{text-decoration:none}
 #ivb dl{display:grid;grid-template-columns:76px 1fr;gap:9px 12px;margin:18px 0 0;font-size:17px}
 #ivb dt{color:var(--mu);font-weight:600} #ivb dd{margin:0;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
 .tagp{display:inline-block;font-size:13.5px;font-weight:700;color:#0C6E80;background:#E2F3F6;border-radius:7px;padding:3px 9px;margin-bottom:10px}
@@ -420,7 +421,11 @@ $('#fold').onclick=()=>{S.ui.col=!S.ui.col;save();ui()};
 const ext=u=>window.open(u,'_blank','noopener');
 // 내컴퓨터 · 카카오톡: 윈도우 연결 설정 파일(install/0mile-setup.cmd)이 등록한 zeromile:// 로 이 컴퓨터의 프로그램을 연다
 const helper=(n,label)=>{let left=false; const f=()=>{left=true}; addEventListener('blur',f,{once:true}); location.href='zeromile://'+n;
-  setTimeout(()=>{removeEventListener('blur',f); if(left||document.hidden){if(!S.ui.helper){S.ui.helper=true;save();dockDraw()}} else toast(`${label}: 설명서의 「윈도우 연결 설정 파일」을 한 번 실행해야 열립니다`)},2500)};
+  setTimeout(()=>{removeEventListener('blur',f); if(left||document.hidden){if(!S.ui.helper){S.ui.helper=true;save();dockDraw()}} else needSetup(label)},2500)};
+function needSetup(label){$('#ivb').innerHTML=`<span class="tagp">윈도우 연결</span><h2>${esc(label)} 연결이 필요합니다</h2>
+    <dl><dt>1</dt><dd>아래 「설정 파일 받기」를 누릅니다.</dd><dt>2</dt><dd>받은 파일(0mile-setup.cmd)을 더블클릭해 실행합니다.</dd><dt>3</dt><dd>초록색 [완료]가 나오면 ${esc(label)} 아이콘을 다시 누릅니다.</dd></dl>
+    <div class="acts"><span class="sp"></span><button type="button" class="btn" id="iv-x">닫기</button><a class="btn pri" id="iv-d" href="install/0mile-setup.cmd" download>설정 파일 받기</a></div>`;
+  $('#iv').classList.add('on'); $('#iv-x').onclick=()=>$('#iv').classList.remove('on'); $('#iv-d').focus()}
 const DOCK=[ // [이름, 아이콘, 바탕색, 창 이름 또는 동작, 아이콘색, 연결 전?]
   ['클로드','spark','#D97757',()=>{ // 설치된 클로드 앱을 부른다. 켜져 있으면 그 창이 앞으로 온다
     let left=false; const f=()=>{left=true}; addEventListener('blur',f,{once:true}); location.href='claude://';
