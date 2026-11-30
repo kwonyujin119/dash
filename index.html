@@ -264,6 +264,8 @@ body.phone #pbar{display:flex} body.phone #stage{padding-bottom:calc(62px + env(
 #pbar button{flex:1;display:grid;place-items:center;position:relative;color:inherit;border-radius:14px;margin:6px 2px;min-width:0} #pbar button:active{background:rgba(127,127,127,.25)} #pbar svg{font-size:26px} #pbar b{font-size:19px;font-weight:900;letter-spacing:1px}
 #pbar .hm b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--ac);color:#fff;font-size:15px;letter-spacing:-.5px;box-shadow:0 4px 12px rgba(46,107,255,.4)} #pb-n{position:absolute;top:6px;right:22%;min-width:18px;height:18px;border-radius:9px;background:var(--ac);color:#fff;font-size:11.5px;font-weight:800;display:grid;place-items:center;padding:0 4px} #pb-n:empty{display:none}
 body.phone #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.hc{list-style:none;margin:0 0 6px;padding:0} .hc li{display:flex;align-items:flex-start;gap:12px;padding:11px 12px;border-radius:12px} .hc li:nth-child(odd){background:var(--pn)} .hc li>i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:7px;background:#0F9D6B} .hc li.warn>i{background:#E0A21B} .hc li.bad>i{background:var(--rd)}
+.hc li div{flex:1;min-width:0} .hc b{font-size:16.5px} .hc small{display:block;color:var(--ink2);font-size:14.5px} .hc p{margin:4px 0 0;font-size:14px;color:var(--mu);line-height:1.55} .hc .btn{flex:none;align-self:center}
 .lyh{margin:22px 0 2px;font-size:17px} .lyh:first-child{margin-top:0} .lyh small{font-size:13.5px;font-weight:500;color:var(--mu);margin-left:8px} .lyr{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:10px} .lyr span{font-size:15.5px;font-weight:600;color:var(--ink2)} .lyr .seg button{font-size:14px;height:36px}
 .lym{list-style:none;margin:8px 0 12px;padding:0} .lym li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;font-size:16px} .lym li:nth-child(odd){background:var(--pn)} .lym li>svg{font-size:19px;color:var(--mu)} .lym li span{flex:1;font-weight:600} .lym .btn{width:38px;padding:0;justify-content:center}
 body.phone .lyr{grid-template-columns:1fr} body.phone .lyr .seg{flex-wrap:wrap} body.phone .lyr .seg button{flex:1 1 45%}
@@ -578,7 +580,7 @@ body.dark .seg button.on{color:#9DB8FF}
 body.stc #slb,body.stc #wnb,body.stc #dbb{font-size:0;gap:0;padding:0;width:30px;min-width:0;justify-content:center;border-color:transparent;background:transparent;box-shadow:none} body.stc #slb i,body.stc #wnb i,body.stc #dbb i{width:12px;height:12px}
 body.stc #wnb span,body.stc #dbb span{display:none} #stf{width:30px;border-color:transparent;background:transparent;box-shadow:none;color:var(--mu)} #stf svg{transition:transform .2s} body.stc #stf svg{transform:rotate(180deg)}
 #slb i,#wnb i,#dbb i{width:9px;height:9px;border-radius:50%;background:#A3ACBD;font-style:normal;flex:none}
-#wnb.ok i,#dbb.ok i{background:#0F9D6B} #dbb.warn i{background:#E0A21B}
+#wnb.ok i,#dbb.ok i{background:#0F9D6B} #dbb.warn i,#wnb.warn i{background:#E0A21B}
 body.phone #dbb{display:none}
 body.narrow #wnb span{display:none}
 #slb.ok i{background:#0F9D6B} #slb.bad i{background:var(--rd)}
@@ -681,6 +683,13 @@ body.narrow #wnb span{display:none}
 <div id="spot" aria-hidden="true"></div>
 
 <script>
+/* 화면에서 난 오류를 적어 둔다(최근 20건). 「상태 점검」에서 보고 복사할 수 있다 — 화면이 조용히 멈추는 일을 줄이려는 것 */
+const ERRS=(()=>{try{return JSON.parse(localStorage.getItem('gm0.errs')||'[]').slice(-20)}catch(e){return []}})(); let errToastAt=0;
+function errNote(msg,src){const m=String(msg||'').slice(0,200); if(!m||/ResizeObserver loop|Script error\.?$/.test(m)) return; ERRS.push({at:Date.now(),m,s:String(src||'').slice(0,80)}); while(ERRS.length>20) ERRS.shift(); try{localStorage.setItem('gm0.errs',JSON.stringify(ERRS))}catch(e){}
+  if(Date.now()-errToastAt>60000&&typeof toast==='function'){errToastAt=Date.now(); try{toast('화면에 문제가 생겼습니다 · 메뉴의 「상태 점검」에서 내용을 복사해 알려 주세요')}catch(e){}}}
+addEventListener('error',e=>{if(e.message) errNote(e.message,(e.filename||'').split('/').pop()+':'+(e.lineno||0))});
+addEventListener('unhandledrejection',e=>{const r=e.reason; errNote(r&&(r.message||r)||'promise',r&&r.stack?String(r.stack).split('\n')[1]||'':'' )});
+
 'use strict';
 /* ── 아이콘 ── */
 const P={plus:'M12 5v14M5 12h14',ok:'M5 12.5l4.5 4.5L19 7',book:'M5 4h13a1 1 0 0 1 1 1v15H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6',
@@ -825,10 +834,11 @@ $('#f-done').onclick=()=>{const o=S.ev.find(x=>x.id===cur.id), k=curD; shut(); i
 
 /* ── 좌측 메뉴 ── */
 const APPS={manual:['설명서','book','#2457D6'],notes:['메모장','note','#E0A21B'],calc:['계산기','calc','#3B4660'],shift:['교대근무달력','clock','#5B4BD6'],trash:['휴지통','trash','#7B8496'],
-  gallery:['갤러리','image','#0F9D6B'],files:['폴더','folder','#E0A21B'],kfolder:['kwonyujin 폴더','folder','#2457D6'],tools:['TOOL 폴더','folder','#5B4BD6'],sail:['SAIL:41 연동','link','#0C8A9E'],hub:['41망','chat','#0C8A9E'],layout:['화면 배치','panel','#3B4660'],web:['공마일 브라우저','globe','#2457D6'],quick:['빠른 일정 입력','spark','#8B5CF6'],brief:['오늘 브리핑','clock','#0C8A9E'],report:['주간업무보고','book','#2457D6'],free:['빈 시간 찾기','search','#0F9D6B'],dday:['기한 보드','cal','#E5484D'],find:['파일 찾기','search','#0C8A9E'],pcdb:['공마일DB','folder','#0F9D6B']};
+  gallery:['갤러리','image','#0F9D6B'],files:['폴더','folder','#E0A21B'],kfolder:['kwonyujin 폴더','folder','#2457D6'],tools:['TOOL 폴더','folder','#5B4BD6'],sail:['SAIL:41 연동','link','#0C8A9E'],hub:['41망','chat','#0C8A9E'],layout:['화면 배치','panel','#3B4660'],web:['공마일 브라우저','globe','#2457D6'],quick:['빠른 일정 입력','spark','#8B5CF6'],brief:['오늘 브리핑','clock','#0C8A9E'],report:['주간업무보고','book','#2457D6'],free:['빈 시간 찾기','search','#0F9D6B'],dday:['기한 보드','cal','#E5484D'],health:['상태 점검','compass','#0F9D6B'],find:['파일 찾기','search','#0C8A9E'],pcdb:['공마일DB','folder','#0F9D6B']};
 const MENU0=['sail','pcdb','manual','notes','calc','shift','trash'], MENUX=['layout','calc','manual'];
 const MENUNEW=['quick','brief','report','free','dday'];
 if(!S.ui.mnew){S.ui.menu=(Array.isArray(S.ui.menu)?S.ui.menu:MENU0).filter(k=>!MENUNEW.includes(k)).concat(MENUNEW); S.ui.mnew=1; try{save()}catch(e){}}   // 새 도구를 메뉴 맨 아래에 한 번 넣는다(그 뒤에는 「배치」에서 자유롭게 빼고 넣는다)
+if(!S.ui.mnew2){S.ui.menu=(Array.isArray(S.ui.menu)?S.ui.menu:MENU0).filter(k=>k!=='health').concat(['health']); S.ui.mnew2=1; try{save()}catch(e){}}
 const menuKeys=()=>(Array.isArray(S.ui.menu)?S.ui.menu:MENU0).filter(k=>APPS[k]);
 function navDraw(){$('#nav').innerHTML=menuKeys().map(k=>`<button data-app="${k}" title="${APPS[k][0]}">${ic(APPS[k][1])}<span>${APPS[k][0]}</span></button>`).join(''); if(typeof gmPaint==='function') try{gmPaint()}catch(e){}}
 navDraw();
@@ -947,7 +957,7 @@ async function addFiles(list,f){let n=0;
 addEventListener('dragover',e=>e.preventDefault()); addEventListener('drop',e=>e.preventDefault());
 
 /* ── 창 ── */
-const WIN={manual:[720,620],notes:[900,580],calc:[360,540],trash:[760,540],shift:[760,860],gallery:[900,640],files:[960,580],kfolder:[880,330],tools:[560,290],sail:[760,640],hub:[600,860],layout:[640,820],web:[1360,880],quick:[640,560],brief:[640,720],report:[760,820],free:[640,760],dday:[720,780],find:[900,720],pcdb:[760,660]};
+const WIN={manual:[720,620],notes:[900,580],calc:[360,540],trash:[760,540],shift:[760,860],gallery:[900,640],files:[960,580],kfolder:[880,330],tools:[560,290],sail:[760,640],hub:[600,860],layout:[640,820],web:[1360,880],quick:[640,560],brief:[640,720],report:[760,820],free:[640,760],dday:[720,780],health:[720,820],find:[900,720],pcdb:[760,660]};
 let z=20, selF='f0', selN=null, selFF='dl', selG=null, selAlb='', selMode=false, galSkip=0, shM=new Date(); const selP=new Set();
 function openApp(k){let w=$('#w-'+k);
   if(!w){w=document.createElement('section');w.className='win';w.id='w-'+k;const[W,H]=WIN[k],n=document.querySelectorAll('.win').length;
@@ -1044,6 +1054,12 @@ const RENDER={
     const col=(g,title,icon,cap)=>`<section class="fcol"><h3>${ic(icon)}${title} <small>${R[g].length}${R[g].length>=cap?'건 이상':'건'}</small></h3>${R[g].length?`<ul class="rows fr">${R[g].map((x,k)=>`<li data-a="open" data-g="${g}" data-k="${k}" style="cursor:pointer" title="${esc(x.full||x.path)}">${ic(icon)}<span class="t">${mk(x.name)}<small>${esc(x.path)}</small>${x.snip?`<em>${mk(x.snip)}</em>`:''}</span></li>`).join('')}</ul>`:`<div class="no">${FIND.busy?'찾는 중…':FIND.q?'없음':''}</div>`}</section>`;
     $('#f3').innerHTML=col('dirs','찾은 폴더','folder',300)+col('files','찾은 파일','file',500)+col('hits','파일 속 내용','note',300)},
   hub:b=>hubRender(b,'chat'),
+  health:b=>{const L=healthList(), bad=L.filter(x=>x.s==='bad').length, warn=L.filter(x=>x.s==='warn').length;
+    b.innerHTML=`${hubStats([[L.filter(x=>x.s==='ok').length,'정상','ok'],[warn,'확인 필요',warn?'hot':''],[bad,'안 됨',bad?'bad':'']])}
+      <ul class="hc">${L.map(x=>`<li class="${x.s}"><i></i><div><b>${x.n}</b><small>${x.d}</small>${x.fix?`<p>${x.fix}</p>`:''}</div>${x.act?`<button class="btn sm ${x.s==='ok'?'':'pri'}" data-h="${x.act[0]}">${x.act[1]}</button>`:''}</li>`).join('')}</ul>
+      <h3 class="lyh">알려 주기</h3><p style="margin:4px 0 8px;color:var(--ink2);font-size:15px">문제가 있을 때 아래를 복사해 보내면 원인을 훨씬 빨리 찾습니다. PIN · 접속코드 · 주소는 들어가지 않습니다.</p>
+      <pre class="rpt" style="max-height:230px;font-size:13.5px">${esc(healthText())}</pre>
+      <div class="fd-tb" style="margin-top:10px;flex-wrap:wrap"><button class="btn sm pri" data-h="copy">진단 내용 복사</button><button class="btn sm" data-h="recheck">다시 점검</button>${ERRS.length?`<button class="btn sm" data-h="clearerr">오류 기록 지우기</button>`:''}<span class="sp"></span><button class="btn sm" data-h="backup">내 설정 · 메모 내보내기</button><button class="btn sm" data-h="restore">가져오기</button></div>`},
   quick:b=>{if(!b.querySelector('#qk-i')){b.innerHTML=`<p style="margin:0 0 10px;color:var(--ink2)">말하듯이 적으면 SAIL:41 일정표에 바로 올립니다.</p>
       <form class="qk" id="qk-f"><input id="qk-i" maxlength="120" autocomplete="off" placeholder="예: 내일 오후 2시 본부 회의 @3층 회의실 #회의"><button type="button" class="btn sq" id="qk-mic" title="말로 넣기" aria-label="말로 넣기">${ic('chat')}</button><button class="btn pri">올리기</button></form>
       <div id="qk-pv"></div><div class="qk-ex"><b>이렇게 써 보세요</b>${['내일 14시 본부 회의 @회의실','금요일 9시~11시 신임교육 #교육','12월 3일 지휘역량팀 출장 #출장','다음주 화요일 오후 3시 반 평가회의 1시간'].map(x=>`<button type="button" class="bmk" data-ex="${x}">${x}</button>`).join('')}</div>
@@ -1143,6 +1159,30 @@ const RENDER={
 function noteIn(){const n=S.notes.find(x=>x.id===selN); if(!n) return; n.t=$('#n-t').value; n.b=$('#n-b').value; n.at=Date.now(); save()}
 /* 바로가기를 브라우저 탭이 아닌 앱 창으로: 윈도우 연결 도우미(2 이상)가 크롬·엣지를 --app 으로 띄운다. 도우미가 없거나 폰이면 예전처럼 새 탭 */
 let KED=false; const APPID={};
+/* ── 상태 점검: 무엇이 연결돼 있고 무엇을 해야 하는지 한 화면에. 새 판이 올라왔는지도 스스로 확인한다 ── */
+const HELPER_NEED=8, VER={h0:'',h1:'',lm:'',at:0,new:false};
+async function verCheck(force){if(location.protocol==='file:'||(!force&&document.hidden)) return; try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const tx=await r.text(), h=lockHash(tx); VER.lm=r.headers.get('last-modified')||VER.lm; VER.at=Date.now(); if(!VER.h0) VER.h0=h; VER.h1=h;
+    if(VER.h1!==VER.h0&&!VER.new){VER.new=true; document.body.classList.add('newver'); toast('0mile 새 판이 올라왔습니다',()=>location.reload()); const t=$('#toast button'); if(t) t.textContent='새로고침'; refresh()}}catch(e){}}
+setTimeout(()=>verCheck(true),4000); setInterval(()=>verCheck(),6e5); document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-VER.at>12e4) verCheck()});
+const verLabel=()=>{const d=VER.lm?new Date(VER.lm):null; return d&&!isNaN(d)?`${d.getMonth()+1}. ${d.getDate()}. ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} 판`:'확인 중'};
+function healthList(){const L=[], ph=document.body.classList.contains('phone'), pwa=matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches, me=sailMe(), vp=hubPin();
+  L.push(VER.new?{s:'warn',n:'0mile 판',d:'새 판이 올라와 있습니다',fix:'새로고침하면 바뀝니다.',act:['reload','새로고침']}:{s:'ok',n:'0mile 판',d:verLabel()+' · 최신'});
+  L.push(pwa?{s:'ok',n:'앱으로 설치',d:'설치된 앱으로 열려 있습니다'}:{s:'warn',n:'앱으로 설치',d:'브라우저 탭으로 열려 있습니다',fix:'설치하면 주소창 없이 열리고 폰에서는 화면을 가득 씁니다.',act:['inst','설치']});
+  L.push(!vp?{s:'bad',n:'SAIL:41 조회',d:'조회 PIN 이 없습니다',fix:'일정표 · 주요업무 · 41망을 보려면 조회 PIN 을 한 번 넣어야 합니다.',act:['hubpin','PIN 넣기']}:SAIL.err?{s:'bad',n:'SAIL:41 조회',d:esc(SAIL.err),act:['sail','연동 열기']}:{s:'ok',n:'SAIL:41 조회',d:`${SAIL.items.length}건 · ${SAIL.at?ago(SAIL.at)+' 가져옴':'가져오는 중'}`});
+  L.push(me?{s:'ok',n:'SAIL:41 개인업무',d:`${esc(me.name||me.id)} 으로 연동됨`}:{s:'warn',n:'SAIL:41 개인업무',d:'연동되지 않았습니다',fix:'개인업무(Individual Log)와 「내 것만」 보기에 필요합니다.',act:['sail','연동하기']});
+  L.push(!vp?{s:'warn',n:'기기 간 즉시 반영',d:'조회 PIN 이 있어야 켜집니다'}:RT.ok?{s:'ok',n:'기기 간 즉시 반영',d:'켜짐 · 다른 기기에서 저장하면 바로 반영됩니다'}:{s:'warn',n:'기기 간 즉시 반영',d:'신호 통로가 열리지 않았습니다',fix:'그래도 30초마다 가져오므로 빠지는 것은 없습니다. 이 망이 실시간 통로를 막고 있을 수 있습니다.'});
+  L.push(S.ui.sync===false?{s:'warn',n:'공마일DB (메모 · 파일)',d:'이 기기에서는 꺼 두었습니다',act:['pcdb','열기']}:GM.ok&&GM.auth?{s:'ok',n:'공마일DB (메모 · 파일)',d:`연결됨${GM.st&&GM.st.version?' · 서버 '+esc(GM.st.version):''} · ${/^http:\/\/localhost/.test(GM.url)?'이 PC':'밖에서 접속'}`}:GM.ok?{s:'warn',n:'공마일DB (메모 · 파일)',d:'서버는 찾았지만 접속코드가 필요합니다',act:['pcdb','코드 넣기']}:{s:'bad',n:'공마일DB (메모 · 파일)',d:'PC 서버에 닿지 않습니다',fix:'집 PC 가 꺼져 있거나, 이 기기의 망이 그 주소를 막고 있습니다. 메모 · 파일은 이 기기에만 저장됩니다.',act:['pcdb','자세히']});
+  if(isWin&&!ph) L.push(!winOk?{s:'bad',n:'윈도우 연결',d:'연결되지 않았습니다',fix:'윈도우+D, 프로그램 전환, 파일 바로 열기, 컴퓨터 전체 찾기에 필요합니다. 설치 파일을 받아 한 번 실행하세요.',act:['setup','설치 파일 받기']}
+    :WINPG&&WINPG.v>=HELPER_NEED?{s:'ok',n:'윈도우 연결',d:`연결됨 · ${WINPG.v}판 (최신)`}:{s:'warn',n:'윈도우 연결',d:`연결됨 · ${(WINPG&&WINPG.v)||1}판 — 최신은 ${HELPER_NEED}판`,fix:'설치 파일을 새로 받아 한 번 실행해야 최근에 넣은 기능(파일 바로 열기, 듀얼 모니터, 작업 표시줄 숨김 등)이 켜집니다.',act:['setup','설치 파일 받기']});
+  L.push(ERRS.length?{s:'warn',n:'화면 오류 기록',d:`${ERRS.length}건 · 마지막 ${ago(ERRS[ERRS.length-1].at)}`,fix:'아래 「진단 내용 복사」로 보내 주세요.'}:{s:'ok',n:'화면 오류 기록',d:'없음'});
+  return L}
+function healthText(){const b=document.body, d=new Date(), st=n=>(healthList().find(x=>x.n.startsWith(n))||{d:'-'}), sz=()=>{try{return Math.round(JSON.stringify(S).length/1024)+'KB'}catch(e){return '?'}};
+  return [`0mile 진단 ${ymd(d)} ${hm(d.getHours()*60+d.getMinutes())}`,`판: ${verLabel()}${VER.new?' (새 판 있음)':''}`,`화면: ${innerWidth}x${innerHeight} · 그리는 크기 ${SW}x${SH} · ${b.classList.contains('phone')?'폰':b.classList.contains('narrow')?'좁은 화면':'넓은 화면'} · ${matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches?'설치 앱':'브라우저 탭'}`,`기기: ${navigator.userAgent.replace(/Mozilla\/5\.0 /,'').slice(0,110)}`,
+    `윈도우 연결: ${isWin?(winOk?`연결 ${(WINPG&&WINPG.v)||'?'}판 (필요 ${HELPER_NEED}) · 커서 ${WINPG&&WINPG.cur?'켬':'끔'} · 작업 표시줄 숨김 ${WINPG&&WINPG.tb===false?'끔':'켬'}`:'안 됨'):'해당 없음'}`,
+    `공마일DB: ${GM.ok?(GM.auth?'연결':'코드 필요'):'닿지 않음'}${GM.st&&GM.st.version?' · 서버 '+GM.st.version:''} · ${GM.url?(/^http:\/\/localhost/.test(GM.url)?'이 PC':'공개 주소'):'주소 없음'} · 공유 ${S.ui.sync===false?'끔':'켬'}${GM.diag?` · 올려 둔 주소 ${GM.diag.pub?'있음':'없음'}`:''}`,
+    `SAIL:41: 조회 PIN ${hubPin()?'있음':'없음'} · 개인 연동 ${sailMe()?'있음':'없음'} · ${SAIL.items.length}건 · ${SAIL.at?ago(SAIL.at):'안 가져옴'}${SAIL.err?' · 오류: '+SAIL.err:''} · 즉시 신호 ${RT.ok?'켬':'끔'}`,
+    `보기: ${TAB} ${VM[TAB]} · 메뉴 ${menuKeys().length}개 · 배치 ${S.ui.side==='R'?'메뉴 오른쪽':'메뉴 왼쪽'}/${S.ui.dock==='B'?'아이콘 아래':'아이콘 위'}`,`저장: 설정 ${sz()} · 파일 ${typeof FILES!=='undefined'?FILES.length:0}개 · 메모 ${S.notes.length}개`,
+    `오류 ${ERRS.length}건`+(ERRS.length?':':''),...ERRS.slice(-8).map(e=>` - ${hm(new Date(e.at).getHours()*60+new Date(e.at).getMinutes())} ${e.m}${e.s?' @'+e.s:''}`)].join('\n')}
 /* ── 새 도구: 빠른 일정 입력 · 오늘 브리핑 · 주간업무보고 · 빈 시간 찾기 · 기한 보드. 모두 SAIL:41 에서 가져온 자료(SAIL.items)를 쓴다 ── */
 const SM={rw:0,rs:'me',fw:[0,6].includes(new Date().getDay())?1:0,fl:60,fs:'me',ds:'me'};   // 주말에는 빈 시간 찾기가 다음 주부터
 const WDK='일월화수목금토', dlab=k=>{const x=new Date(k+'T00:00'); return `${x.getMonth()+1}. ${x.getDate()}. (${WDK[x.getDay()]})`};
@@ -1329,7 +1369,7 @@ const ACT={
     else if(b.dataset.mv){const i=+b.dataset.mv, j=i+ +b.dataset.d; if(j<0||j>=m.length) return; [m[i],m[j]]=[m[j],m[i]]; S.ui.menu=m}
     else if(b.dataset.rm){m.splice(+b.dataset.rm,1); S.ui.menu=m}
     else if(b.dataset.add){m.push(b.dataset.add); S.ui.menu=m}
-    else if(b.dataset.reset){if(!confirm('메뉴 · 아이콘 줄 · 시계 · 머리 줄 · 메뉴 항목을 처음 배치로 되돌릴까요?')) return; for(const k of ['side','dock','clock','pos','menu','tbar','dord','mnew']) delete S.ui[k]; S.ui.menu=MENU0.concat(MENUNEW); S.ui.mnew=1}
+    else if(b.dataset.reset){if(!confirm('메뉴 · 아이콘 줄 · 시계 · 머리 줄 · 메뉴 항목을 처음 배치로 되돌릴까요?')) return; for(const k of ['side','dock','clock','pos','menu','tbar','dord','mnew']) delete S.ui[k]; S.ui.menu=MENU0.concat(MENUNEW,['health']); S.ui.mnew=1; S.ui.mnew2=1}
     else return; save(); layoutApply(); navDraw(); dockDraw(); tbarDraw(); fit(); refresh()},
   web:e=>{const bfb=e.target.closest('[data-bf]'), bfa=e.target.closest('[data-bfall]'); if(bfb||bfa){S.ui.bmf=S.ui.bmf||{}; if(bfb){if(S.ui.bmf[bfb.dataset.bf]) delete S.ui.bmf[bfb.dataset.bf]; else S.ui.bmf[bfb.dataset.bf]=1} else{S.ui.bmf={}; if(bfa.dataset.bfall==='1') for(const g of ['내 즐겨찾기',...BMS.map(x=>x[0])]) S.ui.bmf[g]=1} save(); return brDraw()}
     const x=e.target.closest('[data-bx]'), tb=e.target.closest('[data-bt]'), q=e.target.closest('[data-bq]'), b=e.target.closest('[data-a]');
@@ -1345,6 +1385,12 @@ const ACT={
     if(!b) return; if(b.dataset.a==='regen'){if(document.activeElement) document.activeElement.blur(); return RENDER.report($('#w-report .wb'))} textAct(b.dataset.a,$('#rp-t').value,'주간업무보고')},
   free:e=>{const b=e.target.closest('button'); if(!b) return; if(b.dataset.fw!=null) SM.fw=+b.dataset.fw; else if(b.dataset.fl) SM.fl=+b.dataset.fl; else if(b.dataset.fs) SM.fs=b.dataset.fs; else if(b.dataset.fd){const s=+b.dataset.fst; return edit({d:b.dataset.fd,s,e:s+SM.fl,c:'work'})} else return; refresh()},
   dday:e=>{const b=e.target.closest('button'); if(!b) return; if(b.dataset.ds){SM.ds=b.dataset.ds; return refresh()} const x=SAIL.items.find(i=>i.raw&&i.raw.id===b.dataset.did&&SK[i.k]===b.dataset.dk); if(!x) return; b.dataset.a==='done'?hubDone(b.dataset.dk,x.raw):hubEdit(b.dataset.dk,x.raw.id)},
+  health:async e=>{const b=e.target.closest('[data-h]'); if(!b) return; const a=b.dataset.h;
+    if(a==='copy') return textAct('copy',healthText()); if(a==='reload') return location.reload(); if(a==='setup') return ext('install/0mile-setup.cmd'); if(a==='sail') return openApp('sail'); if(a==='hubpin') return hubOpen('schedule'); if(a==='pcdb') return openApp('pcdb'); if(a==='inst') return $('#inst').classList.add('on');
+    if(a==='clearerr'){ERRS.length=0; try{localStorage.removeItem('gm0.errs')}catch(x){} return refresh()}
+    if(a==='recheck'){toast('점검하는 중…'); await Promise.all([winCheck(),gmCheck(),sailSync(),verCheck(true)]); refresh(); return toast('다시 점검했습니다')}
+    if(a==='backup'){const tx=JSON.stringify({app:'0mile',v:1,at:Date.now(),S},null,1), u=URL.createObjectURL(new Blob([tx],{type:'application/json'})), x=document.createElement('a'); x.href=u; x.download=`0mile-내보내기_${ymd(new Date())}.json`; x.click(); setTimeout(()=>URL.revokeObjectURL(u),6e4); return toast('설정 · 메모 · 즐겨찾기를 파일로 받았습니다 (폴더 · 갤러리의 파일은 들어가지 않습니다)')}
+    if(a==='restore') return pick('application/json,.json',async l=>{try{const j=JSON.parse(await l[0].text()); if(!j||j.app!=='0mile'||!j.S||typeof j.S!=='object') throw 0; if(!confirm('이 기기의 설정 · 메모 · 즐겨찾기를 파일의 내용으로 바꿉니다. 계속할까요?')) return; localStorage.setItem(KEY,JSON.stringify(j.S)); location.reload()}catch(x){toast('0mile 에서 내보낸 파일이 아닙니다')}})},
   hub:async e=>{const rm=e.target.closest('[data-room]'), b=e.target.closest('[data-a]'), tab=e.target.closest('#w-hub')?'chat':HUB.tab;
     if(rm){const id=rm.dataset.room; if(!hubCodes()[id]){const c=(prompt('이 톡방의 입장코드')||'').trim(); if(!c) return; try{await sailRpc('ictc_chat_join',{p_pin:hubPin(),p_room:id,p_code:c})}catch(x){return toast(/CHAT_CODE/.test(x.message)?'입장코드가 맞지 않습니다':sailMsg(x.message))} const m=lsj('gm0.sail.codes')||{}; m[id]=c; localStorage.setItem('gm0.sail.codes',JSON.stringify(m))} HUB.room=id; HUB.scroll=true; refresh(); return hubLoad(true,'chat')}
     if(!b) return; const a=b.dataset.a; if(a==='reload') return hubLoad(true,tab); if(a==='attach') return pick('',l=>chatAttach(l)); if(a==='unpend'){HUB.pend.splice(+b.dataset.i,1); return chatPend()} if(a==='img') return imgView(b.dataset.u,b.dataset.n); if(a==='edit') return hubEdit(HUB.tab,b.dataset.id); if(a==='del') return hubDel(HUB.tab,hubList(HUB.tab).find(x=>x.id===b.dataset.id)); if(a==='done') return hubDone(HUB.tab,hubList(HUB.tab).find(x=>x.id===b.dataset.id));
@@ -1462,7 +1508,7 @@ $('#sf').onsubmit=e=>{e.preventDefault(); const q=$('#sq').value.trim(); openApp
 
 /* ── 윈도우 연결 표시: 찾기 도우미가 답하면 「연결됨」. 화면이 열려 있는 동안 30초마다 확인한다 ── */
 let winOk=false, winTried=false;
-function winPaint(){const b=$('#wnb'); b.hidden=!isWin||document.body.classList.contains('phone'); b.className='btn '+(winOk?'ok':''); b.title=winOk?'이 컴퓨터와 연결돼 있습니다':'눌러서 이 컴퓨터와 연결합니다'; b.innerHTML=`<i></i><span>${winOk?'윈도우 연결됨':'윈도우 연결 안 됨'}</span>`}
+function winPaint(){const b=$('#wnb'); b.hidden=!isWin||document.body.classList.contains('phone'); const old=winOk&&typeof WINPG!=='undefined'&&WINPG&&WINPG.v<HELPER_NEED; b.className='btn '+(old?'warn':winOk?'ok':''); b.title=old?'윈도우 연결 파일을 새로 실행해야 최근 기능이 켜집니다 (눌러서 보기)':winOk?'이 컴퓨터와 연결돼 있습니다':'눌러서 이 컴퓨터와 연결합니다'; b.innerHTML=`<i></i><span>${old?'윈도우 연결 · 새로 설치 필요':winOk?'윈도우 연결됨':'윈도우 연결 안 됨'}</span>`}
 let WINPG=null;
 /* 0mile 시작줄: 시작(무엇이든 찾기 · 실행), 열려 있는 0mile 창, 열려 있는 윈도우 프로그램(윈도우 연결 5 이상), 시계.
    윈도우 작업 표시줄을 숨긴 동안 창을 오가는 자리다. 폰에서는 쓰지 않는다 */
@@ -1501,7 +1547,7 @@ function goHome(){ctxOff(); const v=$('#imgv'); if(v) v.remove(); palOff(); for(
   addEventListener('pointerup',full,{passive:true})}
 async function winCheck(){if(!isWin) return winPaint(); const pg=await hp('/ping',1500), ok=!!pg; document.body.classList.toggle('oscur',!!(pg&&pg.cur)); WINPG=pg||null; if(!pg&&OSW.length){OSW=[]; tbarDraw()}   // 윈도우 전체 커서 포인트가 켜져 있으면 화면 안의 것은 숨긴다(겹쳐 보이지 않게)
   if(ok!==winOk||!$('#wnb').innerHTML){winOk=ok; winPaint()} if(ok&&!S.ui.helper){S.ui.helper=true; save(); dockDraw()}}
-$('#wnb').onclick=async()=>{if(winOk) return toast('이 컴퓨터와 연결돼 있습니다'); toast('연결하는 중…'); winTried=true; winOk=await hpUp(); winPaint(); if(winOk){if(!S.ui.helper){S.ui.helper=true;save();dockDraw()} toast('이 컴퓨터와 연결됐습니다')} else needSetup('윈도우')};
+$('#wnb').onclick=async()=>{if(winOk&&WINPG&&WINPG.v<HELPER_NEED) return openApp('health'); if(winOk) return toast('이 컴퓨터와 연결돼 있습니다'); toast('연결하는 중…'); winTried=true; winOk=await hpUp(); winPaint(); if(winOk){if(!S.ui.helper){S.ui.helper=true;save();dockDraw()} toast('이 컴퓨터와 연결됐습니다')} else needSetup('윈도우')};
 // 전에 연결한 적이 있으면, 처음 누르는 순간 도우미를 조용히 깨운다(다른 호출과 겹치지 않게)
 addEventListener('pointerdown',e=>{if(!isWin||winOk||winTried||!S.ui.helper||locked()||e.target.closest('#wnb,#fsb,.slot,.dot')) return; setTimeout(async()=>{if(winOk||winTried||Date.now()-lastProto<2500) return; winTried=true; winOk=await hpUp(); winPaint()},0)},true);
 winPaint(); winCheck(); setInterval(winCheck,30000); document.addEventListener('visibilitychange',()=>{if(!document.hidden) winCheck()});
