@@ -523,6 +523,9 @@ public static class ZmFg {
 "@
 $state.fg = $false
 $state.apps = @{}
+# file types the page may ask to open with their own program (documents, pictures, media - no programs, no scripts, no macro files)
+$OpenExt = 'hwp', 'hwpx', 'hwt', 'hml', 'cell', 'show', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'rtf', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp', 'mp4', 'mov', 'mp3', 'wav', 'm4a'
+try { Get-ChildItem (Join-Path $PSScriptRoot 'open') -Directory -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-14) } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue } catch {}   # old copies
 # browsers that can hold installed web apps: where their data is and which program starts an app
 $Browsers = @()
 foreach ($b in @(
@@ -629,13 +632,43 @@ while ($listener.IsListening) {
   try {
     $res.Headers.Add('Access-Control-Allow-Origin', $Allowed)
     $res.Headers.Add('Access-Control-Allow-Private-Network', 'true')
-    $res.Headers.Add('Access-Control-Allow-Methods', 'GET, OPTIONS')
+    $res.Headers.Add('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+    $res.Headers.Add('Access-Control-Allow-Headers', 'Content-Type')
     $res.Headers.Add('Vary', 'Origin')
     if ($req.HttpMethod -eq 'OPTIONS') { $res.StatusCode = 204 }
     elseif ($req.Headers['Origin'] -ne $Allowed) { $res.StatusCode = 403 }   # only the 0mile site may ask
     else {
       $path = $req.Url.AbsolutePath
-      if ($path -eq '/ping') { Send-Json $res @{ ok = $true; v = 7; cur = [bool](Get-Process -Name '0mile-cursor' -ErrorAction SilentlyContinue); tb = -not (Test-Path (Join-Path $PSScriptRoot 'taskbar.off')) } }
+      if ($path -eq '/ping') { Send-Json $res @{ ok = $true; v = 8; cur = [bool](Get-Process -Name '0mile-cursor' -ErrorAction SilentlyContinue); tb = -not (Test-Path (Join-Path $PSScriptRoot 'taskbar.off')) } }
+      elseif ($path -eq '/open' -or $path -eq '/opened' -or $path -eq '/openget') {
+        # open a file kept in 0mile with its own program (Hangul, PDF viewer ...): the page sends the file, it is saved under 0mile\open\<id>\ and started.
+        # Only document / picture / media types are accepted - never programs or scripts. /opened and /openget let the page take the saved changes back.
+        $id = Get-Param $req 'id'
+        $nm = ((Get-Param $req 'name') -replace '[\\/:*?"<>|\x00-\x1f]', '_').Trim().TrimEnd('.')
+        $ext = [IO.Path]::GetExtension($nm).TrimStart('.').ToLowerInvariant()
+        if ($id -cmatch '^[A-Za-z0-9_-]{1,80}$' -and $nm.Length -ge 1 -and $nm.Length -le 150 -and ($OpenExt -contains $ext)) {
+          $od = Join-Path (Join-Path $PSScriptRoot 'open') $id
+          $fp = Join-Path $od $nm
+          if ($path -eq '/open') {
+            if ($req.HttpMethod -ne 'POST' -or $req.ContentLength64 -gt 314572800) { $res.StatusCode = 400 }
+            else {
+              New-Item -ItemType Directory -Force $od | Out-Null
+              $wrote = $false
+              try { $fs = [IO.File]::Create($fp); try { $req.InputStream.CopyTo($fs) } finally { $fs.Close() }; $wrote = $true } catch {}   # cannot write: it is already open in its program
+              if (Test-Path $fp) { Start-Process -FilePath $fp; Send-Json $res @{ ok = $true; fresh = $wrote; m = [string](Get-Item $fp).LastWriteTimeUtc.Ticks } }
+              else { Send-Json $res @{ ok = $false } }
+            }
+          }
+          elseif (-not (Test-Path $fp)) { $res.StatusCode = 404 }
+          elseif ($path -eq '/opened') { $gi = Get-Item $fp; Send-Json $res @{ m = [string]$gi.LastWriteTimeUtc.Ticks; size = $gi.Length } }
+          else {
+            try {
+              $fs = [IO.File]::Open($fp, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+              try { $res.ContentType = 'application/octet-stream'; $res.ContentLength64 = $fs.Length; $fs.CopyTo($res.OutputStream) } finally { $fs.Close() }
+            } catch { $res.StatusCode = 423 }
+          }
+        } else { $res.StatusCode = 400 }
+      }
       elseif ($path -eq '/frame') {
         # can this address be shown inside the 0mile browser? Sites that send X-Frame-Options or "frame-ancestors" refuse to be embedded.
         $u = Get-Param $req 'u'
@@ -781,6 +814,7 @@ if ($name -eq 'split') { Invoke-GmSplit } else { Invoke-GmUnsplit }
   if ($curOk) { Write-Host '  [완료] 커서 포인트가 클로드를 포함한 모든 프로그램 위에서 보입니다. (끄기: 0mile 설명서의 「커서 포인트 끄기」)' -ForegroundColor Green } else { Write-Host '  [참고] 모든 프로그램 위 커서 포인트는 이 PC 에서 만들지 못했습니다. 0mile 화면 안에서만 보입니다.' -ForegroundColor Yellow }
   Write-Host '  [완료] 0mile(또는 클로드)을 쓰는 동안 윈도우 작업 표시줄이 뜨지 않습니다. 다른 프로그램으로 가면 다시 나옵니다. (끄기: 0mile 의 「배치」 창)' -ForegroundColor Green
   Write-Host '  [완료] 0mile 아래쪽 시작줄에 지금 열려 있는 윈도우 프로그램이 나오고, 누르면 그 창으로 넘어갑니다.' -ForegroundColor Green
+  Write-Host '  [완료] 0mile 폴더의 파일을 「열기」로 한글 · PDF 등 원래 프로그램에서 바로 엽니다. 저장하면 0mile 에 다시 담깁니다.' -ForegroundColor Green
   Write-Host '  [완료] kwonyujin 폴더의 바로가기는 PC 에 설치된 앱(크롬 · 엣지 · 웨일에 설치한 것)이 있으면 그 앱으로, 없으면 앱 창으로 열립니다.' -ForegroundColor Green
   if (Test-Helper 'search.ps1') { Write-Host '  [완료] 파일 찾기 도우미: 모든 드라이브를 동시에 찾고, 파일 이름을 기억해 두 번째부터는 바로 찾습니다.' -ForegroundColor Green }
   Write-Host '  참고: 전체 화면을 켜면 작업 표시줄이 자동 숨김으로 바뀌고, 끄면 원래대로 돌아옵니다.'
