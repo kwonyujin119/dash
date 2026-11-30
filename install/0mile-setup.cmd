@@ -222,17 +222,45 @@ public class GmWin {
     SetWindowPos(hw, IntPtr.Zero, x, y, w, h, 0x0044);   // SWP_NOZORDER | SWP_SHOWWINDOW
   }
   // left / right halves of the monitor that holds the right window (0mile)
+  public delegate bool MonProc(IntPtr hMon, IntPtr hdc, ref RECT r, IntPtr data);
+  [DllImport("user32.dll")] public static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr clip, MonProc f, IntPtr data);
+  [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr ctx);
+  // every monitor, left to right
+  public static System.Collections.Generic.List<RECT> Monitors() {
+    System.Collections.Generic.List<RECT> l = new System.Collections.Generic.List<RECT>();
+    EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, delegate(IntPtr m, IntPtr d, ref RECT r, IntPtr x) { l.Add(r); return true; }, IntPtr.Zero);
+    l.Sort(delegate(RECT a, RECT b) { return a.L != b.L ? a.L.CompareTo(b.L) : a.T.CompareTo(b.T); });
+    return l;
+  }
+  // two or more monitors: Claude fills the left monitor and 0mile fills the one to its right.
+  // one monitor: left / right halves of that monitor (as before).
   public static bool Split(IntPtr left, IntPtr right) {
     IntPtr anchor = right != IntPtr.Zero ? right : left;
     if (anchor == IntPtr.Zero) return false;
-    MONITORINFO mi = new MONITORINFO(); mi.cb = Marshal.SizeOf(typeof(MONITORINFO));
-    if (!GetMonitorInfo(MonitorFromWindow(anchor, 2), ref mi)) return false;
-    TaskbarAutoHide(true);
-    int x = mi.rcMonitor.L, y = mi.rcMonitor.T, w = mi.rcMonitor.R - mi.rcMonitor.L, h = mi.rcMonitor.B - mi.rcMonitor.T, half = w / 2;
-    Place(left, x, y, half, h);
-    Place(right, x + half, y, w - half, h);
-    if (right != IntPtr.Zero) SetForegroundWindow(right);
-    return true;
+    IntPtr oldCtx = IntPtr.Zero;
+    try { oldCtx = SetThreadDpiAwarenessContext((IntPtr)(-4)); } catch { }   // real pixels, so monitors with different scaling are placed correctly
+    try {
+      System.Collections.Generic.List<RECT> ms = new System.Collections.Generic.List<RECT>();
+      try { ms = Monitors(); } catch { }
+      if (ms.Count >= 2) {
+        TaskbarAutoHide(true);
+        RECT a = ms[0], b = ms[1];
+        Place(left, a.L, a.T, a.R - a.L, a.B - a.T);
+        Place(right, b.L, b.T, b.R - b.L, b.B - b.T);
+        if (left != IntPtr.Zero) ShowWindow(left, 3);     // SW_MAXIMIZE on the monitor it was just moved to
+        if (right != IntPtr.Zero) ShowWindow(right, 3);
+        if (right != IntPtr.Zero) SetForegroundWindow(right);
+        return true;
+      }
+      MONITORINFO mi = new MONITORINFO(); mi.cb = Marshal.SizeOf(typeof(MONITORINFO));
+      if (!GetMonitorInfo(MonitorFromWindow(anchor, 2), ref mi)) return false;
+      TaskbarAutoHide(true);
+      int x = mi.rcMonitor.L, y = mi.rcMonitor.T, w = mi.rcMonitor.R - mi.rcMonitor.L, h = mi.rcMonitor.B - mi.rcMonitor.T, half = w / 2;
+      Place(left, x, y, half, h);
+      Place(right, x + half, y, w - half, h);
+      if (right != IntPtr.Zero) SetForegroundWindow(right);
+      return true;
+    } finally { if (oldCtx != IntPtr.Zero) { try { SetThreadDpiAwarenessContext(oldCtx); } catch { } } }
   }
   public static void Unsplit(IntPtr w) {
     TaskbarAutoHide(false);
@@ -804,6 +832,7 @@ if ($name -eq 'split') { Invoke-GmSplit } else { Invoke-GmUnsplit }
   else { Write-Host '  [실패] 단축키를 등록하지 못했습니다. 다른 프로그램이 이미 쓰고 있을 수 있습니다.' -ForegroundColor Yellow }
   Write-Host '  참고: 윈도우 + D 의 원래 기능(바탕 화면 보기)은 꺼집니다. 되돌리려면 레지스트리'
   Write-Host '        HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced 의 DisabledHotkeys 에서 D 를 지우고 다시 로그인하세요.'
+  Write-Host '  [완료] 모니터가 두 대 이상이면 왼쪽 모니터에 클로드, 오른쪽 모니터에 0mile 을 가득 띄웁니다. 한 대면 지금처럼 반반입니다.' -ForegroundColor Green
   Write-Host '  [완료] 0mile 의 전체 화면 켜기 · 내컴퓨터 · 카카오톡 · 컴퓨터 전체 파일 찾기가 연결됐습니다.' -ForegroundColor Green
   Write-Host ''
   Write-Host '  [완료] 윈도우 연결은 로그인하면 스스로 켜집니다(화면에 「윈도우 연결됨」).' -ForegroundColor Green
