@@ -1098,7 +1098,7 @@ const RENDER={
     <h3>단축키</h3><p>N 새 업무 · T 오늘 · ← → 앞뒤로 · / 파일 찾기 · Ctrl+K 빠른 실행(이름을 치고 Enter)</p>
     <h3>빈 칸 채우기</h3><p>위쪽 아이콘 줄의 + 칸을 누르면 이름 · 주소 · 색을 넣어 아이콘을 만듭니다. 고치거나 비우려면 그 아이콘을 마우스 오른쪽 단추로 누릅니다(폰은 길게 누르기).</p>
     <h3>꾸밈 효과 · 커서 포인트</h3><p><button class="btn sm" data-a="fx">${S.ui.fx!==false?'꾸밈 효과 끄기':'꾸밈 효과 켜기'}</button> <button class="btn sm" data-a="spot">${S.ui.spot!==false?'커서 포인트 끄기':'커서 포인트 켜기'}</button></p><p>꾸밈 효과: 은은한 색 배경, 유리 느낌, 아이콘 기울임, 완료할 때 색종이. 화면이 느려지면 끄세요.</p>
-    <h3>잠금 코드</h3><p>30분마다 코드 입력 창이 뜹니다. 화면 가림용이며, 공개된 코드라 보안 장치는 아닙니다.</p>
+
     <h3>공마일DB (PC 서버)</h3><p>메모 · 폴더의 파일 · 갤러리 사진을 PC 의 D:\\1. 공마일DB 폴더에 저장하고 폰과 같이 봅니다. 설치와 상태는 왼쪽 메뉴 「공마일DB」에 있습니다.</p>
     <h3>내 자료 모두 지우기</h3><p>이 브라우저에 저장된 업무 · 메모 · 파일 · 그림 · 연동 정보 · 연결한 폴더 목록을 한 번에 지웁니다. 컴퓨터의 실제 파일과 공마일DB 에 저장된 것은 지워지지 않아, 다시 연결하면 돌아옵니다. 되돌릴 수 없습니다.</p><p><button class="btn sm dan" data-a="wipe">${ic('trash')}내 자료 모두 지우기</button></p>
     <h3>연결되지 않는 것</h3><p>「폴더」의 다운로드는 윈도우 다운로드 폴더와 자동으로 이어지지 않습니다.</p>
@@ -1526,18 +1526,10 @@ function confetti(el){if(!fxOn()||!el.animate) return; const r=el.getBoundingCli
 function tick(){const n=new Date(); $('#ck-hm').textContent=pad(n.getHours())+':'+pad(n.getMinutes()); $('#ck-s').textContent=pad(n.getSeconds()); $('#ck-d').textContent=`${n.getFullYear()}년 ${n.getMonth()+1}월 ${n.getDate()}일 (${'일월화수목금토'[n.getDay()]})`}
 tick(); setInterval(tick,1000);
 
-/* ── 잠금: 30분마다 코드를 넣어야 조작할 수 있다. 화면 가림용(공개 저장소라 보안 장치가 아님) ── */
-const LOCK_MS=18e5, LOCK_KEY='48bf2e27';
+/* 잠금 코드 창은 없앴다(2026-11-30). 다른 곳에서 쓰는 locked() 만 남긴다: 언제나 잠기지 않은 상태 */
+const locked=()=>false; try{localStorage.removeItem('gm0.unlock')}catch(e){}
+// 지문 계산(맞추기에서 씀). 잠금과 함께 있던 것이라 여기에 남는다
 const lockHash=t=>{let x=0x811c9dc5; for(let r=0;r<3;r++) for(const c of new TextEncoder().encode(t)){x^=c; x=Math.imul(x,0x01000193)>>>0} return x.toString(16).padStart(8,'0')};
-const locked=()=>$('#lock').classList.contains('on');
-function lockShow(){if(locked()) return; $('#lock').classList.add('on'); $('#lk-i').value=''; $('#lk-m').textContent=''; setTimeout(()=>$('#lk-i').focus(),60)}
-function lockCheck(){if(Date.now()-(+localStorage.getItem('gm0.unlock')||0)>=LOCK_MS) lockShow()}
-$('#lk-f').onsubmit=e=>e.preventDefault();
-$('#lk-i').addEventListener('input',e=>{const v=e.target.value.replace(/\D/g,'').slice(0,4); e.target.value=v; if(v.length<4) return $('#lk-m').textContent='';
-  if(lockHash('gm0:'+v)===LOCK_KEY){try{localStorage.setItem('gm0.unlock',Date.now())}catch(x){} $('#lock').classList.remove('on')} else{$('#lk-m').textContent='코드가 맞지 않습니다'; e.target.value=''}});
-for(const t of ['keydown','keyup','keypress']) addEventListener(t,e=>{if(locked()&&e.target.id!=='lk-i'){e.stopImmediatePropagation(); e.preventDefault(); $('#lk-i').focus()} else if(locked()&&e.key==='Escape') e.stopImmediatePropagation()},true);
-$('#lock').addEventListener('pointerdown',()=>setTimeout(()=>$('#lk-i').focus()));
-lockCheck(); setInterval(lockCheck,15000); document.addEventListener('visibilitychange',()=>{if(!document.hidden) lockCheck()});
 
 /* ── 내 자료 모두 지우기: 이 브라우저에 저장된 것만 지운다(컴퓨터의 실제 파일은 건드리지 않음) ── */
 async function wipeAll(){if(!confirm('이 브라우저에 저장된 업무 · 메모 · 파일 · 그림 · 연동 정보 · 연결한 폴더 목록을 모두 지웁니다.\n컴퓨터의 실제 파일은 지워지지 않습니다. 되돌릴 수 없습니다. 지울까요?')) return;
