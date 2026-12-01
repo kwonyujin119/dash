@@ -667,7 +667,7 @@ while ($listener.IsListening) {
     elseif ($req.Headers['Origin'] -ne $Allowed) { $res.StatusCode = 403 }   # only the 0mile site may ask
     else {
       $path = $req.Url.AbsolutePath
-      if ($path -eq '/ping') { Send-Json $res @{ ok = $true; v = 8; cur = [bool](Get-Process -Name '0mile-cursor' -ErrorAction SilentlyContinue); tb = -not (Test-Path (Join-Path $PSScriptRoot 'taskbar.off')) } }
+      if ($path -eq '/ping') { Send-Json $res @{ ok = $true; v = 9; cur = [bool](Get-Process -Name '0mile-cursor' -ErrorAction SilentlyContinue); tb = -not (Test-Path (Join-Path $PSScriptRoot 'taskbar.off')) } }
       elseif ($path -eq '/open' -or $path -eq '/opened' -or $path -eq '/openget') {
         # open a file kept in 0mile with its own program (Hangul, PDF viewer ...): the page sends the file, it is saved under 0mile\open\<id>\ and started.
         # Only document / picture / media types are accepted - never programs or scripts. /opened and /openget let the page take the saved changes back.
@@ -714,9 +714,18 @@ while ($listener.IsListening) {
       }
       elseif ($path -eq '/wins') {
         # programs that have a window (one per program), for the 0mile taskbar
+        if ($null -eq $icons) { $icons = @{}; $icond = New-Object System.Collections.ArrayList; try { Add-Type -AssemblyName System.Drawing } catch {} }
         $skip = 'TextInputHost', 'ShellExperienceHost', 'SearchHost', 'StartMenuExperienceHost', 'LockApp', '0mile-cursor', 'explorer_dummy'
-        $w = @(Get-Process | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero -and $_.MainWindowTitle -and ($skip -notcontains $_.ProcessName) -and -not $_.MainWindowTitle.StartsWith('0mile') } | Select-Object -First 30 | ForEach-Object { @{ h = [string]$_.MainWindowHandle.ToInt64(); t = [string]$_.MainWindowTitle; n = [string]$_.ProcessName } })
+        $w = @(Get-Process | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero -and $_.MainWindowTitle -and ($skip -notcontains $_.ProcessName) -and -not $_.MainWindowTitle.StartsWith('0mile') } | Select-Object -First 30 | ForEach-Object {
+          # k = number of this program's icon (asked once through /icon), -1 when the icon cannot be read
+          $k = -1
+          try { $pth = [string]$_.Path; if ($pth) { if (-not $icons.ContainsKey($pth)) { $icons[$pth] = -1; $ico = [System.Drawing.Icon]::ExtractAssociatedIcon($pth); if ($ico) { $bm = $ico.ToBitmap(); $ms = New-Object IO.MemoryStream; $bm.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); [void]$icond.Add([Convert]::ToBase64String($ms.ToArray())); $icons[$pth] = $icond.Count - 1; $ms.Dispose(); $bm.Dispose(); $ico.Dispose() } }; $k = [int]$icons[$pth] } } catch {}
+          @{ h = [string]$_.MainWindowHandle.ToInt64(); t = [string]$_.MainWindowTitle; n = [string]$_.ProcessName; k = $k } })
         Send-Json $res @{ w = $w }
+      }
+      elseif ($path -eq '/icon') {
+        $k = Get-Param $req 'k'
+        if ($k -match '^[0-9]{1,5}$' -and [int]$k -lt $icond.Count) { Send-Json $res @{ i = [string]$icond[[int]$k] } } else { Send-Json $res @{ i = '' } }
       }
       elseif ($path -eq '/focus') {
         $h = Get-Param $req 'h'

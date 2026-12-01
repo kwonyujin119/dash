@@ -73,7 +73,7 @@ async function open(o = {}) {
       if (!o.helper) return r.abort();
       if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
       hp.push(u.pathname + u.search);
-      const body = u.pathname === '/ping' ? { ok: true, v: o.helper, cur: false, tb: true } : u.pathname === '/wins' ? { w: [{ h: '77', t: '보고서 - 한글', n: 'Hwp' }] } : u.pathname === '/open' ? { ok: true, fresh: true, m: '1' } : u.pathname === '/opened' ? { m: '1', size: 1 } : { ok: true, app: true, known: false };
+      const body = u.pathname === '/ping' ? { ok: true, v: o.helper, cur: false, tb: true } : u.pathname === '/wins' ? { w: [{ h: '77', t: '보고서 - 한글', n: 'Hwp', k: 0 }] } : u.pathname === '/icon' ? { i: PNG.toString('base64') } : u.pathname === '/open' ? { ok: true, fresh: true, m: '1' } : u.pathname === '/opened' ? { m: '1', size: 1 } : { ok: true, app: true, known: false };
       r.fulfill({ status: 200, contentType: 'application/json', headers: H, body: JSON.stringify(body) });
     });
     await cx.route('http://localhost:4849/**', r => r.abort());
@@ -228,8 +228,8 @@ test('공마일 브라우저: 탭으로 열고, 막힌 사이트는 밖으로, �
 });
 
 test('윈도우 연결: 시작줄에 프로그램, 파일 바로 열기, 옛 판 알림', async () => {
-  let o = await open({ win: true, helper: 8, wait: 5500, ui: { helper: true } }); let { p, cx, hp } = o;
-  eq(await p.locator('#tb-os button').count(), 1, '윈도우 프로그램 표시'); await p.click('#tb-os button'); await p.waitForTimeout(300); ok(hp.some(x => x.startsWith('/focus?h=77')), '눌러서 전환');
+  let o = await open({ win: true, helper: 9, wait: 5500, ui: { helper: true } }); let { p, cx, hp } = o;
+  eq(await p.locator('#tb-os button').count(), 1, '윈도우 프로그램 표시'); eq(await p.locator('#tb-os button img').count(), 1, '프로그램 아이콘'); await p.click('#tb-os button'); await p.waitForTimeout(300); ok(hp.some(x => x.startsWith('/focus?h=77')), '눌러서 전환');
   await p.evaluate(async () => { openApp('files'); await addFiles([new File(['x'], '문서.hwpx')], 'dl'); }); await p.waitForTimeout(400); await p.click('#w-files [data-a=open]'); await p.waitForTimeout(700);
   ok(hp.some(x => x.startsWith('/open?')), '원래 프로그램으로 열기 요청'); ok((await p.locator('#toast').innerText()).includes('열었습니다'), '안내'); await cx.close();
   o = await open({ win: true, helper: 6, wait: 2500, ui: { helper: true } }); ok((await o.p.locator('#wnb').innerText()).includes('새로 설치 필요'), '옛 판이면 알려 준다'); await o.cx.close();

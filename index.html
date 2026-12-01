@@ -244,6 +244,7 @@ body.fx:not(.dark) #tbar{background:rgba(255,255,255,.78);backdrop-filter:blur(1
 #tb-start{background:var(--ac)!important;color:#fff!important;padding:0 14px 0 8px!important;flex:none} #tb-start b{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.22);font-size:11.5px;font-weight:900;letter-spacing:-.5px} #tb-start:hover{filter:brightness(1.1)}
 #tb-wins,#tb-os{display:flex;gap:4px;min-width:0;overflow:hidden} #tb-os:not(:empty){padding-left:8px;margin-left:4px;border-left:1px solid rgba(127,127,127,.35)} #tb-os{flex-shrink:5}
 #tb-wins button svg{font-size:17px;flex:none} #tb-wins button.on{background:rgba(127,127,127,.24);box-shadow:inset 0 -2px 0 var(--ac)} #tb-wins i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:14px;opacity:.6;flex:none} #tb-wins i:hover{opacity:1;background:rgba(127,127,127,.35)}
+#tb-os img{width:22px;height:22px;flex:none;object-fit:contain}
 #tb-os em{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:rgba(127,127,127,.3);font-size:12px;font-weight:800;flex:none}
 #tb-tray{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;padding:0 6px;cursor:pointer;flex:none} #tb-tray b{font-size:15px;font-variant-numeric:tabular-nums} #tb-tray small{font-size:11.5px;color:var(--side-mu)}
 .tile.go{animation:tgo .5s ease-out} @keyframes tgo{0%{transform:scale(.92);filter:brightness(1.25)}100%{transform:none;filter:none}}
@@ -1161,7 +1162,7 @@ function noteIn(){const n=S.notes.find(x=>x.id===selN); if(!n) return; n.t=$('#n
 /* 바로가기를 브라우저 탭이 아닌 앱 창으로: 윈도우 연결 도우미(2 이상)가 크롬·엣지를 --app 으로 띄운다. 도우미가 없거나 폰이면 예전처럼 새 탭 */
 let KED=false; const APPID={};
 /* ── 상태 점검: 무엇이 연결돼 있고 무엇을 해야 하는지 한 화면에. 새 판이 올라왔는지도 스스로 확인한다 ── */
-const HELPER_NEED=8, VER={h0:'',h1:'',lm:'',at:0,new:false};
+const HELPER_NEED=9, VER={h0:'',h1:'',lm:'',at:0,new:false};
 async function verCheck(force){if(location.protocol==='file:'||(!force&&document.hidden)) return; try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const tx=await r.text(), h=lockHash(tx); VER.lm=r.headers.get('last-modified')||VER.lm; VER.at=Date.now(); if(!VER.h0) VER.h0=h; VER.h1=h;
     if(VER.h1!==VER.h0&&!VER.new){VER.new=true; document.body.classList.add('newver'); toast('0mile 새 판이 올라왔습니다',()=>location.reload()); const t=$('#toast button'); if(t) t.textContent='새로고침'; refresh()}}catch(e){}}
 setTimeout(()=>verCheck(true),4000); setInterval(()=>verCheck(),6e5); document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-VER.at>12e4) verCheck()});
@@ -1519,12 +1520,13 @@ function winPaint(){const b=$('#wnb'); b.hidden=!isWin||document.body.classList.
 let WINPG=null;
 /* 0mile 시작줄: 시작(무엇이든 찾기 · 실행), 열려 있는 0mile 창, 열려 있는 윈도우 프로그램(윈도우 연결 5 이상), 시계.
    윈도우 작업 표시줄을 숨긴 동안 창을 오가는 자리다. 폰에서는 쓰지 않는다 */
-let OSW=[];
+let OSW=[]; const OSI={};
 const tbarOn=()=>S.ui.tbar!==false&&!document.body.classList.contains('phone');
 function tbarDraw(){const on=tbarOn(); document.body.classList.toggle('tb',on); const el=$('#tbar'); {const n=$('#pb-n'); if(n) n.textContent=document.querySelectorAll('.win').length||''} if(!el||!on) return;
   const ws=[...document.querySelectorAll('.win')], top=Math.max(0,...ws.map(w=>+w.style.zIndex||0)), d=new Date();
   $('#tb-wins').innerHTML=ws.map(w=>{const k=w.id.slice(2), a=APPS[k]; return a?`<button data-w="${k}" class="${(+w.style.zIndex||0)===top?'on':''}" title="${a[0]}">${ic(a[1])}<span>${a[0]}</span><i data-x="${k}" title="닫기" aria-label="${a[0]} 닫기">×</i></button>`:''}).join('');
-  $('#tb-os').innerHTML=OSW.map(o=>`<button data-h="${esc(o.h)}" title="${esc(o.t)} — 눌러서 이 창으로"><em>${esc(([...String(o.n||o.t)][0]||'?').toUpperCase())}</em><span>${esc(o.t)}</span></button>`).join('');
+  for(const o of OSW){const key=o.n+':'+o.k; if(o.k>=0&&OSI[key]===undefined){OSI[key]=''; hp('/icon?k='+o.k,3000).then(r=>{if(r&&r.i&&/^[A-Za-z0-9+\/=]+$/.test(r.i)){OSI[key]=r.i; tbarDraw()}})}}
+  $('#tb-os').innerHTML=OSW.map(o=>`<button data-h="${esc(o.h)}" title="${esc(o.t)} — 눌러서 이 창으로">${o.k>=0&&OSI[o.n+':'+o.k]?`<img src="data:image/png;base64,${OSI[o.n+':'+o.k]}" alt="">`:`<em>${esc(([...String(o.n||o.t)][0]||'?').toUpperCase())}</em>`}<span>${esc(o.t)}</span></button>`).join('');
   $('#tb-tray').innerHTML=`<b>${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</b><small>${d.getMonth()+1}. ${d.getDate()}. (${'일월화수목금토'[d.getDay()]})</small>`}
 async function osPoll(){if(!isWin||document.hidden||!tbarOn()||!WINPG||!(WINPG.v>=5)) return; const r=await hp('/wins',2500); if(r&&Array.isArray(r.w)){const s=JSON.stringify(r.w); if(s!==JSON.stringify(OSW)){OSW=r.w; tbarDraw()}}}
 {const el=document.createElement('div'); el.id='tbar'; el.setAttribute('role','toolbar'); el.setAttribute('aria-label','0mile 시작줄');
