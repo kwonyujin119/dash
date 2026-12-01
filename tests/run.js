@@ -152,6 +152,14 @@ test('목록 정렬: 진행 → 보류 → 완료, 그 안에서는 최근 기�
   eq(await p.locator('#hubv .hl li b').allInnerTexts(), ['진12', '진11', '진없음', '보류', '완11', '완10'], '순서'); await cx.close();
 });
 
+test('일정 목록: 다가오는 일정 아래에 지난 일정(최근 것이 위)', async () => {
+  const E = (id, n) => ({ id, title: id, date: day(n), start: '10:00', end: '11:00' });
+  const { p, cx, errors } = await open({ db: { schedule: [E('그제', -2), E('내일', 1), E('어제', -1), E('오늘', 0), E('열흘전', -10)] } });
+  await p.click('#p-tabs [data-tab=schedule]'); await p.waitForTimeout(700);
+  eq(await p.locator('#hubv .hl li b').allInnerTexts(), ['오늘', '내일', '어제', '그제', '열흘전'], '순서'); eq(await p.locator('#hubv .hl.past li').count(), 3, '지난 일정 묶음');
+  ok((await p.locator('#hubv .hpast').innerText()).includes('3건'), '머리글'); eq(errors, [], '화면 오류'); await cx.close();
+});
+
 test('41망: 브리핑 카드 · 글 · 첨부 올리기', async () => {
   const brief = '📋 11월 28일(토) 아침 브리핑 · 시험 톡방\n오늘 일정 1건\n 09:00 ★ 종합감사 · 소방학교\n소방 뉴스\n 1. 기사 제목 (언론사) https://news.example.com/a?b=1';
   const { p, cx, db, saved } = await open({ db: { chat: [{ id: 'b1', bot: true, created: new Date(Date.now() - 864e5).toISOString(), text: brief }] }, answers: ['5948'] });
@@ -229,6 +237,12 @@ test('상태 점검: 항목 · 오류 기록 · 진단 글 · 새 판 알림', a
   const tx = await p.evaluate(() => healthText()); ok(/오류 1건/.test(tx) && !/1234|5678/.test(tx), '진단 글에 오류가 있고 PIN 은 없다');
   await p.evaluate(() => verCheck(true)); ok(!(await p.evaluate(() => VER.new)), '같은 판이면 알리지 않는다');
   await cx.route('**/dash/index.html?v=*', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!-- 다른 판 -->' })); await p.evaluate(() => verCheck(true)); await p.waitForTimeout(400); ok(await p.evaluate(() => VER.new), '새 판 감지'); await cx.close();
+});
+
+test('전체화면 단추: 윈도우가 아니면 윈도우 전용 주소로 가지 않는다', async () => {
+  const { p, cx, errors } = await open(); const nav = []; p.on('framenavigated', f => nav.push(f.url())); p.on('requestfailed', r => nav.push(r.url()));
+  await p.click('#fsb'); await p.waitForTimeout(800); ok(!nav.some(u => u.startsWith('zeromile:')), '이동: ' + nav.join(',')); ok(await p.evaluate(() => !!document.fullscreenElement), '브라우저 전체화면');
+  await p.click('#fsb'); await p.waitForTimeout(500); ok(await p.evaluate(() => !document.fullscreenElement && !S.ui.split), '다시 누르면 풀린다'); eq(errors, [], '화면 오류'); await cx.close();
 });
 
 test('폰: 아래 고정 줄, 뒤로 가기로 하나씩 닫기', async () => {
