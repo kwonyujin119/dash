@@ -184,8 +184,8 @@ body:not(.dark).phone.drawer .side{box-shadow:24px 0 60px rgba(16,24,40,.25)}
 /* 움직임: 창이 뜰 때 · 누를 때 · 화면 모드를 바꿀 때만 짧게 */
 @keyframes pop{from{opacity:0;transform:translateY(12px) scale(.985)}}
 @keyframes fade{from{opacity:0}}
-.win{animation:pop .22s cubic-bezier(.2,.8,.2,1)}
-#veil.on,#iv.on,#inst.on,#lock.on{animation:fade .18s ease-out} #veil.on .dlg,#iv.on .dlg,#inst.on .dlg,#lock.on .dlg{animation:pop .24s cubic-bezier(.2,.8,.2,1)}
+.win{animation:pop .13s ease-out}
+#veil.on,#iv.on,#inst.on,#lock.on{animation:fade .18s ease-out} #veil.on .dlg,#iv.on .dlg,#inst.on .dlg,#lock.on .dlg{animation:pop .14s ease-out}
 .btn,.nav button,.slot,.sbot button,.ctl button{transition:background-color .15s,color .15s,border-color .15s,transform .12s}
 .btn:active,.nav button:active,.sbot button:active,.ctl button:active{transform:scale(.97)}
 .ev{transition:transform .15s,box-shadow .15s,filter .15s} .ev:hover{transform:translateY(-1px);box-shadow:inset 4px 0 0 var(--c),0 6px 16px rgba(16,24,40,.14)}
@@ -278,7 +278,7 @@ body.dark{--sc0:#F2CD55;--sb0:#3A2F0A;--sc1:#7FA6FF;--sb1:#1B2A52;--sc2:#A5B4FC;
 .chip.tdy,.hl li.tdy{position:relative}
 .tdy::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;z-index:1;
   background:conic-gradient(from var(--ba),transparent 0 58%,var(--c,#2E6BFF) 74%,#FFB020 90%,#fff 96%,transparent 100%);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:beam 3.2s linear infinite}
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:beam 3.2s steps(96) infinite}
 .chip.tdy::before{animation-duration:4.2s} .hl li.tdy::before{animation-duration:5s}
 .ev.tdy,.chip.tdy{box-shadow:inset 4px 0 0 var(--c),0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent),0 4px 14px color-mix(in srgb,var(--c) 28%,transparent)}
 @keyframes beam{to{--ba:360deg}}
@@ -341,15 +341,16 @@ body.dragging,body.dragging *{user-select:none!important}
 /* 꾸밈 효과(끄고 켤 수 있음): 은은한 색 배경 · 유리 느낌 · 아이콘 기울임 */
 .side,.main{position:relative;z-index:1}
 body.phone .side{position:absolute}
+/* 속도: 흐림 효과 아래에서 배경이 움직이면 매 장면마다 흐림을 다시 계산한다. 그래서 배경은 멈춰 두고 창 · 대화상자는 흐림 없이 그린다 */
 @keyframes aurora{from{transform:translate(-3%,-2%) rotate(0deg) scale(1)}to{transform:translate(3%,3%) rotate(8deg) scale(1.12)}}
-body.fx #stage::before{content:"";position:absolute;inset:-12%;z-index:0;pointer-events:none;animation:aurora 38s ease-in-out infinite alternate;
+body.fx #stage::before{content:"";position:absolute;inset:-12%;z-index:0;pointer-events:none;
   background:radial-gradient(38% 42% at 18% 28%,rgba(36,87,214,.20),transparent 70%),radial-gradient(34% 36% at 82% 18%,rgba(122,90,248,.17),transparent 70%),radial-gradient(40% 40% at 68% 88%,rgba(15,157,107,.14),transparent 70%)}
 body.fx.dark #stage::before{background:radial-gradient(38% 42% at 18% 28%,rgba(60,110,255,.30),transparent 70%),radial-gradient(34% 36% at 82% 18%,rgba(140,100,255,.24),transparent 70%),radial-gradient(40% 40% at 68% 88%,rgba(20,180,130,.18),transparent 70%)}
 body.fx.phone #stage::before{animation:none}
 body.fx:not(.dark) .side,body.fx:not(.dark) .dock,body.fx:not(.dark) .dots,body.fx:not(.dark) .bar{background:rgba(255,255,255,.72);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5)}
-body.fx:not(.dark) .cal,body.fx:not(.dark) .fcol{background:rgba(255,255,255,.82)} body.fx:not(.dark) .win,body.fx:not(.dark) .dlg{background:rgba(255,255,255,.90);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
+body.fx:not(.dark) .cal,body.fx:not(.dark) .fcol{background:rgba(255,255,255,.82)} body.fx:not(.dark) .win,body.fx:not(.dark) .dlg{background:rgba(255,255,255,.975)}
 body.fx.dark .side,body.fx.dark .dock,body.fx.dark .dots,body.fx.dark .bar{background:rgba(10,14,21,.66);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
-body.fx.dark .cal,body.fx.dark .fcol{background:rgba(23,29,41,.80)} body.fx.dark .win,body.fx.dark .dlg{background:rgba(23,29,41,.88);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+body.fx.dark .cal,body.fx.dark .fcol{background:rgba(23,29,41,.80)} body.fx.dark .win,body.fx.dark .dlg{background:rgba(23,29,41,.975)}
 body.fx .day.td{background-color:color-mix(in srgb,var(--ac) 5%,transparent)} body.fx .day.we{background-color:rgba(127,137,160,.05)}
 .slot i,.tile i{will-change:transform}
 /* 메뉴가 화면보다 길면: 달력을 접고, 그래도 넘치면 메뉴 안에서 굴린다 */
@@ -1264,6 +1265,8 @@ const BMS=[['법령 · 제도',[['국가법령정보센터','https://www.law.go.
     .concat([['카드 부채꼴','card-fan'],['3D 회전목마','carousel-3d'],['플립 시계','flip-clock'],['레이더','radar-sweep'],['별똥별','meteors'],['궤도 원','orbiting-circles'],['실시간 차트','live-chart'],['도넛 차트','donut-chart']].map(([n,f])=>[n,'https://kwonyujin119.github.io/test0/ui-ref/trend2/'+f+'.html']))]];
 const BR={tabs:[],cur:''}, brTab=()=>BR.tabs.find(t=>t.id===BR.cur), NOFRAME=/(^|\.)(github\.com|google\.[a-z.]+|youtube\.com|naver\.com|daum\.net|kakao\.com|claude\.ai|anthropic\.com|facebook\.com|instagram\.com|x\.com|twitter\.com)$/i;
 const brHost=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
+const PRE={}; function brWarm(u){try{const o=new URL(u).origin; if(PRE[o]||o===location.origin) return; PRE[o]=1; const l=document.createElement('link'); l.rel='preconnect'; l.href=o; document.head.appendChild(l)}catch(e){}}
+stage.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('[data-bq]'); if(b&&/^https:/.test(b.dataset.bq)) brWarm(b.dataset.bq)});
 function brOpen(u,name){if(!/^https:\/\//.test(u)) return ext(u); if(NOFRAME.test(brHost(u))){toast((name||brHost(u))+' 은(는) 0mile 안에서 열 수 없는 사이트라 밖에서 엽니다'); return appOpen(u,name)}
   let t=BR.tabs.find(x=>x.home===u); if(!t){t={id:uid(),u,home:u,t:name||brHost(u)}; BR.tabs.push(t)} BR.cur=t.id; openApp('web'); brCheck(t)}
 function brGo(v){v=String(v||'').trim(); if(!v) return; if(!/^[a-z]+:\/\//i.test(v)) v='https://'+v; let U; try{U=new URL(v)}catch(e){return toast('주소를 다시 확인해 주세요')} if(U.protocol!=='https:'||!U.hostname.includes('.')) return toast('https:// 로 시작하는 주소만 열 수 있습니다');
