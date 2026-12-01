@@ -41,27 +41,33 @@ const eq = (a, b, msg) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw n
 
 /* 화면 하나 열기. db = 가짜 SAIL:41 자료(저장 · 삭제가 반영된다), helper = 가짜 윈도우 연결의 판 번호(없으면 꺼짐) */
 async function open(o = {}) {
-  const db = Object.assign({ schedule: [], tasks: [], personal: [], chat: [] }, o.db || {});
+  const db = Object.assign({ schedule: [], tasks: [], personal: [], chat: [], zm: [], usage: null, plan: [], gone: [] }, o.db || {});
   const cx = o.cx || await browser.newContext(Object.assign({ viewport: { width: 1600, height: 900 }, serviceWorkers: 'block' }, o.phone ? devices['Galaxy S9+'] : {}, o.win ? { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36' } : {}));
   const rpc = [], hp = [], errors = [], up = (k, it) => { const i = db[k].findIndex(x => x.id === it.id); if (i < 0) db[k].push(it); else db[k][i] = it; };
   if (!o.cx) {
     await cx.route('https://fake.supabase.co/rest/**', r => {
       const fn = r.request().url().split('/rpc/')[1], b = JSON.parse(r.request().postData() || '{}'); rpc.push([fn, b]);
       const H = { 'Access-Control-Allow-Origin': '*' }, json = x => r.fulfill({ status: 200, contentType: 'application/json', headers: H, body: JSON.stringify(x) }), empty = () => r.fulfill({ status: 200, headers: H, body: '' });
-      if (b.p_pin && b.p_pin !== '1234' && !/personal|user/.test(fn)) return r.fulfill({ status: 400, contentType: 'application/json', headers: H, body: JSON.stringify({ message: 'VIEW_PIN_INVALID' }) });
+      if (b.p_pin && b.p_pin !== '1234' && !/personal|user|zm_/.test(fn)) return r.fulfill({ status: 400, contentType: 'application/json', headers: H, body: JSON.stringify({ message: 'VIEW_PIN_INVALID' }) });
       if (fn === 'ictc_list') return json(db[b.p_kind].map(x => ({ data: x })));
       if (fn === 'ictc_personal_list') return json(db.personal.map(x => ({ data: x })));
       if (fn === 'ictc_save') { up(b.p_kind, b.p_item); return empty(); }
       if (fn === 'ictc_personal_save') { up('personal', b.p_item); return empty(); }
       if (fn === 'ictc_delete') { db[b.p_kind] = db[b.p_kind].filter(x => x.id !== b.p_id); return empty(); }
       if (fn === 'ictc_personal_delete') { db.personal = db.personal.filter(x => x.id !== b.p_item_id); return empty(); }
+      if (fn === 'ictc_zm_list') return o.noZm ? r.fulfill({ status: 404, contentType: 'application/json', headers: H, body: JSON.stringify({ code: 'PGRST202', message: 'Could not find the function public.ictc_zm_list' }) }) : json(db.zm.map(x => ({ data: x })));
+      if (fn === 'ictc_zm_save') { for (const it of b.p_items) up('zm', it); return json(b.p_items.length); }
+      if (fn === 'ictc_usage') return db.usage ? json(db.usage) : r.fulfill({ status: 404, contentType: 'application/json', headers: H, body: JSON.stringify({ message: 'Could not find the function' }) });
+      if (/ictc_purge/.test(fn) && b.p_edit_pin !== '9999') return r.fulfill({ status: 400, contentType: 'application/json', headers: H, body: JSON.stringify({ message: 'PIN_INVALID' }) });
+      if (fn === 'ictc_purge_plan') return json(db.plan.filter(x => !x.used || b.p_old_days >= 90));
+      if (fn === 'ictc_purge_done') return json(db.gone.length);
       if (fn === 'ictc_chat_rooms') return json([{ id: 'room1', name: '시험 톡방', sort: 1 }]);
       if (fn === 'ictc_chat_join') return b.p_code === '5948' ? json('시험 톡방') : r.fulfill({ status: 400, contentType: 'application/json', headers: H, body: JSON.stringify({ message: 'CHAT_CODE_INVALID' }) });
       if (fn === 'ictc_chat_list') return json(db.chat.map(x => ({ data: x })));
       if (fn === 'ictc_chat_save') { up('chat', b.p_item); return empty(); }
       json([]);
     });
-    await cx.route('https://fake.supabase.co/storage/**', r => r.request().method() === 'POST' ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"Key":"x"}' }) : r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
+    await cx.route('https://fake.supabase.co/storage/**', r => r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS' } }) : r.request().method() === 'DELETE' ? (db.gone.push(...JSON.parse(r.request().postData()).prefixes), r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '[]' })) : r.request().method() === 'POST' ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"Key":"x"}' }) : r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
     await cx.route('http://localhost:41041/**', async r => {
       const q = r.request(), u = new URL(q.url()), H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
       if (!o.helper) return r.abort();
@@ -243,6 +249,28 @@ test('전체화면 단추: 윈도우가 아니면 윈도우 전용 주소로 가
   const { p, cx, errors } = await open(); const nav = []; p.on('framenavigated', f => nav.push(f.url())); p.on('requestfailed', r => nav.push(r.url()));
   await p.click('#fsb'); await p.waitForTimeout(800); ok(!nav.some(u => u.startsWith('zeromile:')), '이동: ' + nav.join(',')); ok(await p.evaluate(() => !!document.fullscreenElement), '브라우저 전체화면');
   await p.click('#fsb'); await p.waitForTimeout(500); ok(await p.evaluate(() => !document.fullscreenElement && !S.ui.split), '다시 누르면 풀린다'); eq(errors, [], '화면 오류'); await cx.close();
+});
+
+test('메모 맞추기(SAIL:41 저장소): 올리기 · 받기 · 지움 전달, PC 서버 없이', async () => {
+  const db = { zm: [{ id: 'n:r1', kind: 'note', data: { f: 'f0', t: '다른 기기 메모', b: '본문', at: 5 } }] };
+  const A = await open({ db, state: { notes: [{ id: 'a1', f: 'f0', t: '내 메모', b: '', at: 1 }] }, wait: 4500 });
+  eq(await A.p.evaluate(() => S.notes.map(n => n.t).sort()), ['내 메모', '다른 기기 메모'], '받기'); ok(db.zm.some(x => x.id === 'n:a1' && x.data.t === '내 메모') && db.zm.some(x => x.id === 'd:f0'), '올리기');
+  await A.p.evaluate(() => { S.notes = S.notes.filter(n => n.id !== 'r1'); save(); }); await A.p.waitForTimeout(3600); ok(db.zm.find(x => x.id === 'n:r1').deleted === true, '지움을 올린다');
+  db.zm.find(x => x.id === 'n:a1').data = { f: 'f0', t: '밖에서 고침', b: '', at: 9 }; await A.p.evaluate(() => zmSync()); await A.p.waitForTimeout(500); eq(await A.p.evaluate(() => S.notes.map(n => n.t)), ['밖에서 고침'], '다른 기기가 고친 것을 받는다');
+  await A.p.evaluate(() => openApp('notes')); await A.p.waitForTimeout(300); eq(await A.p.locator('#w-notes .syn').count(), 0, 'PC 서버 경고를 띄우지 않는다'); eq(A.errors, [], '화면 오류'); await A.cx.close();
+  const B = await open({ noZm: true, wait: 3500 }); await B.p.click('#nav [data-app=health]'); await B.p.waitForTimeout(400);
+  ok((await B.p.locator('#w-health .hc li', { hasText: '메모 맞추기' }).innerText()).includes('아직 적용되지'), 'DB 설정 전이면 알려 주고 멈춘다'); eq(B.rpc.filter(x => x[0] === 'ictc_zm_list').length, 1, '되풀이해 묻지 않는다'); await B.cx.close();
+});
+
+test('저장소 사용량 · 첨부 정리: 편집 PIN, 내려받고 지우기', async () => {
+  const db0 = { usage: { db: 60 * 1048576, st: 800 * 1048576, n: 40, orphan: 9 * 1048576, orphan_n: 3, old: 5 * 1048576, old_n: 2 }, plan: [{ name: 'chat/room1/o1.png', sz: 100, used: false }, { name: 'chat/room1/u1.png', sz: 200, used: true }] };
+  const o = await open({ db: db0, answers: ['0000', '9999', '', '9999', ''] }); const { p, db } = o;
+  await p.click('#nav [data-app=health]'); await p.waitForTimeout(700); const row = p.locator('#w-health .hc li', { hasText: '저장소 사용량' });
+  ok(/warn/.test(await row.getAttribute('class')) && (await row.innerText()).includes('첨부 800.0MB (78%)'), '70% 넘으면 확인 필요: ' + await row.innerText());
+  await p.click('#w-health [data-h=purge0]'); await p.waitForTimeout(500); ok((await p.locator('#toast').innerText()).includes('편집 PIN 이 맞지'), '틀린 PIN'); eq(db.gone, [], '아무것도 안 지움');
+  await p.click('#w-health [data-h=purge0]'); await p.waitForTimeout(900); eq(db.gone, ['chat/room1/o1.png'], '쓰지 않는 것만');
+  db.gone.length = 0; await p.click('#w-health [data-h=purge180]'); await p.waitForTimeout(1500); eq(db.gone.sort(), ['chat/room1/o1.png', 'chat/room1/u1.png'], '오래된 것까지');
+  eq(await p.evaluate(() => FILES.filter(f => f.f === (S.ffs.find(x => x.name === '41망 보관') || {}).id).map(f => f.name)), ['room1_u1.png'], '지우기 전에 이 기기에 보관'); eq(o.errors, [], '화면 오류'); await o.cx.close();
 });
 
 test('폰: 아래 고정 줄, 뒤로 가기로 하나씩 닫기', async () => {

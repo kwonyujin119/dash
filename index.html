@@ -721,7 +721,7 @@ fit(); addEventListener('resize',()=>{const n=ND; fit(); if(n!==ND){wk=anchor(ND
 const KEY='gm0.v1';
 let S={ev:[],trash:[],folders:[{id:'f0',name:'내 문서'}],notes:[],ui:{col:false,pin:false},links:{dpv:'https://kwonyujin119.github.io/test0/',testall:'https://github.com/kwonyujin119/testall'},shift:{pat:'당,비,휴',base:'2026-01-01'}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null'); if(j) S=Object.assign(S,j,{ui:Object.assign(S.ui,j.ui)})}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장하지 못했습니다 (브라우저 저장 공간 확인)')} if(typeof syncSoon==='function') syncSoon()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장하지 못했습니다 (브라우저 저장 공간 확인)')} if(typeof syncSoon==='function') syncSoon(); if(typeof zmSoon==='function') zmSoon()};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let tt; function toast(m,undo){const t=$('#toast'); t.textContent=m; t.classList.toggle('act',!!undo); if(undo){const b=document.createElement('button'); b.textContent='되돌리기'; b.onclick=()=>{t.classList.remove('on'); undo()}; t.appendChild(b)} t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),undo?6500:2200)}
 
@@ -1055,7 +1055,7 @@ const RENDER={
     const col=(g,title,icon,cap)=>`<section class="fcol"><h3>${ic(icon)}${title} <small>${R[g].length}${R[g].length>=cap?'건 이상':'건'}</small></h3>${R[g].length?`<ul class="rows fr">${R[g].map((x,k)=>`<li data-a="open" data-g="${g}" data-k="${k}" style="cursor:pointer" title="${esc(x.full||x.path)}">${ic(icon)}<span class="t">${mk(x.name)}<small>${esc(x.path)}</small>${x.snip?`<em>${mk(x.snip)}</em>`:''}</span></li>`).join('')}</ul>`:`<div class="no">${FIND.busy?'찾는 중…':FIND.q?'없음':''}</div>`}</section>`;
     $('#f3').innerHTML=col('dirs','찾은 폴더','folder',300)+col('files','찾은 파일','file',500)+col('hits','파일 속 내용','note',300)},
   hub:b=>hubRender(b,'chat'),
-  health:b=>{const L=healthList(), bad=L.filter(x=>x.s==='bad').length, warn=L.filter(x=>x.s==='warn').length;
+  health:b=>{usageLoad(); const L=healthList(), bad=L.filter(x=>x.s==='bad').length, warn=L.filter(x=>x.s==='warn').length;
     b.innerHTML=`${hubStats([[L.filter(x=>x.s==='ok').length,'정상','ok'],[warn,'확인 필요',warn?'hot':''],[bad,'안 됨',bad?'bad':'']])}
       <ul class="hc">${L.map(x=>`<li class="${x.s}"><i></i><div><b>${x.n}</b><small>${x.d}</small>${x.fix?`<p>${x.fix}</p>`:''}</div>${x.act?`<button class="btn sm ${x.s==='ok'?'':'pri'}" data-h="${x.act[0]}">${x.act[1]}</button>`:''}</li>`).join('')}</ul>
       <h3 class="lyh">알려 주기</h3><p style="margin:4px 0 8px;color:var(--ink2);font-size:15px">문제가 있을 때 아래를 복사해 보내면 원인을 훨씬 빨리 찾습니다. PIN · 접속코드 · 주소는 들어가지 않습니다.</p>
@@ -1173,6 +1173,11 @@ function healthList(){const L=[], ph=document.body.classList.contains('phone'), 
   L.push(me?{s:'ok',n:'SAIL:41 개인업무',d:`${esc(me.name||me.id)} 으로 연동됨`}:{s:'warn',n:'SAIL:41 개인업무',d:'연동되지 않았습니다',fix:'개인업무(Individual Log)와 「내 것만」 보기에 필요합니다.',act:['sail','연동하기']});
   L.push(!vp?{s:'warn',n:'기기 간 즉시 반영',d:'조회 PIN 이 있어야 켜집니다'}:RT.ok?{s:'ok',n:'기기 간 즉시 반영',d:'켜짐 · 다른 기기에서 저장하면 바로 반영됩니다'}:{s:'warn',n:'기기 간 즉시 반영',d:'신호 통로가 열리지 않았습니다',fix:'그래도 30초마다 가져오므로 빠지는 것은 없습니다. 이 망이 실시간 통로를 막고 있을 수 있습니다.'});
   L.push(S.ui.sync===false?{s:'warn',n:'공마일DB (메모 · 파일)',d:'이 기기에서는 꺼 두었습니다',act:['pcdb','열기']}:GM.ok&&GM.auth?{s:'ok',n:'공마일DB (메모 · 파일)',d:`연결됨${GM.st&&GM.st.version?' · 서버 '+esc(GM.st.version):''} · ${/^http:\/\/localhost/.test(GM.url)?'이 PC':'밖에서 접속'}`}:GM.ok?{s:'warn',n:'공마일DB (메모 · 파일)',d:'서버는 찾았지만 접속코드가 필요합니다',act:['pcdb','코드 넣기']}:{s:'bad',n:'공마일DB (메모 · 파일)',d:'PC 서버에 닿지 않습니다',fix:'집 PC 가 꺼져 있거나, 이 기기의 망이 그 주소를 막고 있습니다. 메모 · 파일은 이 기기에만 저장됩니다.',act:['pcdb','자세히']});
+  if(me) L.push(ZMN.err?{s:ZMN.off?'warn':'bad',n:'메모 맞추기 (SAIL:41 저장소)',d:esc(ZMN.err),fix:ZMN.off?'SAIL:41 쪽 DB 설정(supabase.sql)이 적용되면 저절로 켜집니다. 그때까지 메모는 공마일DB(집 PC)로만 맞춰집니다.':'',act:['zm','다시 맞추기']}:{s:'ok',n:'메모 맞추기 (SAIL:41 저장소)',d:ZMN.at?`메모 ${ZMN.n}개 · ${ago(ZMN.at)} 맞춤 · PC 서버가 막힌 망에서도 됩니다`:'곧 맞춥니다',act:['zm','지금 맞추기']});
+  if(vp){const u=USG.j, pd=u?u.db/LIM.db:0, ps=u&&u.st!=null?u.st/LIM.st:0, top=Math.max(pd,ps), pc=x=>Math.round(x*100)+'%';
+    L.push(!u?{s:'warn',n:'SAIL:41 저장소 사용량',d:USG.err?esc(USG.err):'확인하는 중…'}
+      :{s:top>=.9?'bad':top>=.7?'warn':'ok',n:'SAIL:41 저장소 사용량',d:`DB ${mbs(u.db)} (${pc(pd)})`+(u.st!=null?` · 첨부 ${mbs(u.st)} (${pc(ps)}) · 파일 ${u.n}개`:'')+' · 무료 한도 DB 500MB, 첨부 1GB 기준',
+        fix:u.st!=null?`쓰지 않는 첨부 ${u.orphan_n}개 · ${mbs(u.orphan)} / 6개월 지난 41망 첨부 ${u.old_n}개 · ${mbs(u.old)}`+(top>=.7?' — 정리가 필요합니다.':'')+`<br><button class="btn sm" data-h="purge0" style="margin-top:8px">쓰지 않는 첨부 정리</button> <button class="btn sm" data-h="purge180" style="margin-top:8px">6개월 지난 41망 첨부도 정리</button>`:'',act:['usage','다시 확인']})}
   if(isWin&&!ph) L.push(!winOk?{s:'bad',n:'윈도우 연결',d:'연결되지 않았습니다',fix:'윈도우+D, 프로그램 전환, 파일 바로 열기, 컴퓨터 전체 찾기에 필요합니다. 설치 파일을 받아 한 번 실행하세요.',act:['setup','설치 파일 받기']}
     :WINPG&&WINPG.v>=HELPER_NEED?{s:'ok',n:'윈도우 연결',d:`연결됨 · ${WINPG.v}판 (최신)`}:{s:'warn',n:'윈도우 연결',d:`연결됨 · ${(WINPG&&WINPG.v)||1}판 — 최신은 ${HELPER_NEED}판`,fix:'설치 파일을 새로 받아 한 번 실행해야 최근에 넣은 기능(파일 바로 열기, 듀얼 모니터, 작업 표시줄 숨김 등)이 켜집니다.',act:['setup','설치 파일 받기']});
   L.push(ERRS.length?{s:'warn',n:'화면 오류 기록',d:`${ERRS.length}건 · 마지막 ${ago(ERRS[ERRS.length-1].at)}`,fix:'아래 「진단 내용 복사」로 보내 주세요.'}:{s:'ok',n:'화면 오류 기록',d:'없음'});
@@ -1388,6 +1393,7 @@ const ACT={
   dday:e=>{const b=e.target.closest('button'); if(!b) return; if(b.dataset.ds){SM.ds=b.dataset.ds; return refresh()} const x=SAIL.items.find(i=>i.raw&&i.raw.id===b.dataset.did&&SK[i.k]===b.dataset.dk); if(!x) return; b.dataset.a==='done'?hubDone(b.dataset.dk,x.raw):hubEdit(b.dataset.dk,x.raw.id)},
   health:async e=>{const b=e.target.closest('[data-h]'); if(!b) return; const a=b.dataset.h;
     if(a==='copy') return textAct('copy',healthText()); if(a==='reload') return location.reload(); if(a==='setup') return ext('install/0mile-setup.cmd'); if(a==='sail') return openApp('sail'); if(a==='hubpin') return hubOpen('schedule'); if(a==='pcdb') return openApp('pcdb'); if(a==='inst') return $('#inst').classList.add('on');
+    if(a==='zm') return zmSync(true).then(refresh); if(a==='usage'){toast('확인하는 중…'); return usageLoad(true)} if(a==='purge0') return purgeRun(0); if(a==='purge180') return purgeRun(180);
     if(a==='clearerr'){ERRS.length=0; try{localStorage.removeItem('gm0.errs')}catch(x){} return refresh()}
     if(a==='recheck'){toast('점검하는 중…'); await Promise.all([winCheck(),gmCheck(),sailSync(),verCheck(true)]); refresh(); return toast('다시 점검했습니다')}
     if(a==='backup'){const tx=JSON.stringify({app:'0mile',v:1,at:Date.now(),S},null,1), u=URL.createObjectURL(new Blob([tx],{type:'application/json'})), x=document.createElement('a'); x.href=u; x.download=`0mile-내보내기_${ymd(new Date())}.json`; x.click(); setTimeout(()=>URL.revokeObjectURL(u),6e4); return toast('설정 · 메모 · 즐겨찾기를 파일로 받았습니다 (폴더 · 갤러리의 파일은 들어가지 않습니다)')}
@@ -1621,7 +1627,7 @@ const loadCfg=()=>sailCfg||(sailCfg=new Promise(res=>{if(window.ICTC_CONFIG) ret
 async function sailRpc(fn,body){const c=await loadCfg(); if(!c||!c.supabaseUrl) throw new Error('NO_CONFIG');
   const r=await fetch(`${c.supabaseUrl}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:c.supabaseAnonKey,Authorization:'Bearer '+c.supabaseAnonKey,'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(body)});
   if(!r.ok){let m='';try{const j=await r.json();m=j.message||j.hint||''}catch(e){} throw new Error(m||'HTTP_'+r.status)}
-  const t=await r.text(); if(/_(save|delete)$/.test(fn)) rtPing(/chat/.test(fn)?'chat':'sail'); return t?JSON.parse(t):null}
+  const t=await r.text(); if(/_(save|delete)$/.test(fn)) rtPing(/zm_/.test(fn)?'zm':/chat/.test(fn)?'chat':'sail'); return t?JSON.parse(t):null}
 const sailMsg=m=>/USER_PIN_INVALID|USER_NOT_FOUND/.test(m)?'번호나 비밀번호가 맞지 않습니다':/NO_CONFIG/.test(m)?'SAIL:41 설정을 불러오지 못했습니다':/Failed to fetch|NetworkError|Load failed/.test(m)?'인터넷 연결을 확인하세요':'가져오지 못했습니다 ('+m.slice(0,40)+')';
 const isD=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||''), isT=v=>/^\d{1,2}:\d{2}$/.test(v||'');
 async function sailSync(manual){const me=sailMe(); if(!me||me.id!==(SAIL.me||{}).id) SAIL.lock=false; SAIL.me=me;
@@ -1824,7 +1830,7 @@ async function rtOpen(){if(RT.ws||document.hidden||!('WebSocket' in window)) ret
   ws.onmessage=e=>{let m; try{m=JSON.parse(e.data)}catch(x){return} if(m.topic!==RT.topic) return; if(m.event==='phx_reply'&&m.payload&&m.payload.status==='ok') RT.ok=true; if(m.event==='broadcast'&&m.payload&&m.payload.event==='chg') rtGot(m.payload.payload||{})};
   const end=()=>{if(RT.ws!==ws) return; clearInterval(RT.hb); RT.ws=null; RT.ok=false; RT.retry=Math.min(12,RT.retry+1); setTimeout(rtOpen,RT.retry*5000)}; ws.onclose=end; ws.onerror=()=>{try{ws.close()}catch(e){} end()}}
 function rtPing(k){if(RT.ws&&RT.ok) try{RT.ws.send(JSON.stringify({topic:RT.topic,event:'broadcast',payload:{type:'broadcast',event:'chg',payload:{k}},ref:String(++RT.ref)}))}catch(e){}}
-function rtGot(p){clearTimeout(RT.t); RT.t=setTimeout(()=>{if(p.k==='db') return sync(); if(p.k==='chat'){if($('#w-hub')&&HUB.room) hubLoad(true,'chat'); return} sailSync(); if(MAINV!=='cal'&&!HUB.add) hubLoad(true,MAINV)},250)}
+function rtGot(p){clearTimeout(RT.t); RT.t=setTimeout(()=>{if(p.k==='db') return sync(); if(p.k==='zm') return zmSync(); if(p.k==='chat'){if($('#w-hub')&&HUB.room) hubLoad(true,'chat'); return} sailSync(); if(MAINV!=='cal'&&!HUB.add) hubLoad(true,MAINV)},250)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) rtOpen()});
 function sailPaint(){const b=$('#slb'); b.className='btn '+(SAIL.err?'bad':SAIL.me&&SAIL.at?'ok':''); b.innerHTML=`<i></i>SAIL:41${SAIL.me&&!SAIL.err?' · '+SAIL.items.length+'건':SAIL.err?' · 확인 필요':' 연동'}`; draw(); refresh()}
 async function sailForm(e){e.preventDefault(); const f=e.target, btn=f.querySelector('button'); btn.disabled=true;
@@ -1891,7 +1897,7 @@ function syRemove(id){const k=id.slice(2);
   else if(id[0]==='a'){S.galb=(S.galb||[]).filter(x=>x.id!==k); if(selAlb===k) selAlb=''}
   else if(id[0]==='p'){S.ffs=(S.ffs||[]).filter(x=>x.id!==k); FILES.filter(o=>o.f===k).forEach(o=>{o.f='dl'; tx('readwrite',st=>st.put(o)).catch(()=>{})}); if(selFF===k) selFF='dl'}
   else if(id[0]==='f'){const o=FILES.find(x=>x.id===k); if(o){FILES=FILES.filter(x=>x!==o); tx('readwrite',st=>st.delete(k)).catch(()=>{}); if(URLS[k]){URL.revokeObjectURL(URLS[k]);delete URLS[k]} if(selG===k) selG=null}}}
-function syncBanner(k,b){if(k!=='gallery'&&k!=='files'&&k!=='notes') return; const old=b.querySelector('.syn'); if(old) old.remove(); if(S.ui.sync===false||(GM.ok&&GM.auth)) return;
+function syncBanner(k,b){if(k!=='gallery'&&k!=='files'&&k!=='notes') return; const old=b.querySelector('.syn'); if(old) old.remove(); if(S.ui.sync===false||(GM.ok&&GM.auth)||(k==='notes'&&ZMN.at&&!ZMN.err)) return;
   const d=document.createElement('div'); d.className='syn'; d.innerHTML=(GM.ok?'접속코드를 넣어야 PC 의 공마일DB 와 맞춰집니다. 지금은 이 기기에만 저장됩니다.':'PC 서버에 닿지 않습니다. 지금 넣는 것은 이 기기에만 저장되고, 연결되면 올라갑니다.')+'<button type="button" data-go="pcdb">공마일DB 열기</button>';
   (b.querySelector('.fd-r')||b).prepend(d)}
 stage.addEventListener('click',e=>{const g=e.target.closest('[data-go]'); if(g) openApp(g.dataset.go)});
@@ -1930,6 +1936,51 @@ async function sync(manual){if(S.ui.sync===false||SYN.busy||locked()) return; if
   catch(e){const m=String(e.message||e); SYN.err=m==='OFFLINE'?'':m==='AUTH'?'':'맞추지 못했습니다 ('+m.slice(0,40)+')'; SYN.hold=Date.now()+(m==='AUTH'?3e5:2e4); sySave();
     if(manual) toast(m==='OFFLINE'?'PC 서버에 닿지 않습니다 (PC 와 서버가 켜져 있는지 확인)':m==='AUTH'?'접속코드를 넣어 주세요':SYN.err)}
   SYN.busy=false; if(touched) draw(); refresh(); gmPaint(); if(SYN.again) syncSoon()}
+/* 메모 맞추기(SAIL:41 저장소): PC 서버에 닿지 않는 망(회사 등)에서도 메모 · 메모 묶음이 기기끼리 맞는다. 파일 · 사진은 PC 서버로만 간다 */
+const ZM=Object.assign({uid:'',h:{}},lsj('gm0.zm')||{}), ZMN={busy:false,at:0,err:'',off:false,timer:0,again:false,n:0};
+const zmKeep=()=>{try{localStorage.setItem('gm0.zm',JSON.stringify(ZM))}catch(e){}};
+const zmLocal=()=>{const a=syLocal(), m={}; for(const k in a) if(k[0]==='n'||k[0]==='d') m[k]=a[k]; return m};
+const zmSoon=()=>{if(ZMN.busy){ZMN.again=true;return} clearTimeout(ZMN.timer); ZMN.timer=setTimeout(()=>zmSync(),2500)};
+const noFn=m=>/Could not find the function|PGRST202|HTTP_404/.test(m);
+async function zmSync(manual){const me=sailMe(); if(!me||ZMN.busy||(ZMN.off&&!manual)) return; ZMN.busy=true; ZMN.again=false; let touched=false;
+  try{if(ZM.uid!==me.id) Object.assign(ZM,{uid:me.id,h:{}});
+    const rows=((await sailRpc('ictc_zm_list',{p_id:me.id,p_pin:me.pin}))||[]).map(r=>r.data).filter(r=>r&&r.id&&/^[nd]:/.test(r.id)); let loc=zmLocal();
+    for(const r of rows){const l=loc[r.id], known=ZM.h[r.id];
+      if(r.deleted){if(l&&l.hash===known){syRemove(r.id); delete ZM.h[r.id]; delete loc[r.id]; touched=true} else if(!l) delete ZM.h[r.id]; continue}
+      const rh=syHash(r.kind,r.data||{});
+      if(!l){if(known===rh) continue; syApply(r); ZM.h[r.id]=rh; touched=true}
+      else if(l.hash===rh) ZM.h[r.id]=rh;
+      else if(l.hash===known){syApply(r); ZM.h[r.id]=rh; touched=true}}
+    if(touched){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+    loc=zmLocal(); const items=[];
+    for(const id in loc) if(ZM.h[id]!==loc[id].hash) items.push({id,kind:loc[id].kind,data:loc[id].data});
+    for(const id in ZM.h) if(!loc[id]) items.push({id,kind:id[0]==='n'?'note':'nfolder',deleted:true});
+    for(let i=0;i<items.length;i+=200){const part=items.slice(i,i+200); await sailRpc('ictc_zm_save',{p_id:me.id,p_pin:me.pin,p_items:part}); for(const it of part){if(it.deleted) delete ZM.h[it.id]; else ZM.h[it.id]=loc[it.id].hash}}
+    zmKeep(); ZMN.err=''; ZMN.off=false; ZMN.at=Date.now(); ZMN.n=Object.keys(loc).filter(k=>k[0]==='n').length; if(manual) toast('메모를 맞췄습니다')}
+  catch(e){const m=String(e.message||e); ZMN.off=noFn(m); ZMN.err=ZMN.off?'SAIL:41 저장소에 메모 기능이 아직 적용되지 않았습니다':/ITEM_TOO_LARGE/.test(m)?'메모 하나가 너무 크거나(64KB) 개수가 너무 많습니다':sailMsg(m); zmKeep(); if(manual) toast(ZMN.err)}
+  ZMN.busy=false; if(touched){refresh(); if(typeof syncSoon==='function') syncSoon()} for(const k of ['notes']){const x=$('#w-'+k); if(x) syncBanner(k,x.querySelector('.wb'))} if(ZMN.again) zmSoon()}
+setInterval(()=>{if(!document.hidden) zmSync()},30000); document.addEventListener('visibilitychange',()=>{if(!document.hidden) zmSync()}); setTimeout(()=>zmSync(),1500);
+
+/* SAIL:41 저장소 사용량 · 오래된 첨부 정리 */
+const USG={at:0,j:null,err:'',busy:false}, LIM={db:500*1048576,st:1073741824};
+const mbs=n=>n>=1073741824?(n/1073741824).toFixed(2)+'GB':n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(0,Math.round(n/1024))+'KB';
+async function usageLoad(force){const vp=hubPin(); if(!vp||USG.busy||(!force&&Date.now()-USG.at<3e5)) return; USG.busy=true;
+  try{USG.j=await sailRpc('ictc_usage',{p_pin:vp}); USG.err=''}catch(e){const m=String(e.message||e); USG.j=null; USG.err=noFn(m)?'SAIL:41 저장소에 사용량 기능이 아직 적용되지 않았습니다':sailMsg(m)}
+  USG.at=Date.now(); USG.busy=false; refresh()}
+async function purgeRun(days){const c=await loadCfg(); if(!c||!c.supabaseUrl) return toast('SAIL:41 설정을 불러오지 못했습니다');
+  const pin=prompt('편집 PIN (관리자) 을 넣어 주세요. 저장되지 않습니다.'); if(!pin) return;
+  let plan; try{plan=await sailRpc('ictc_purge_plan',{p_edit_pin:pin.trim(),p_old_days:days})||[]}catch(e){const m=String(e.message||e); return toast(/PIN_INVALID/.test(m)?'편집 PIN 이 맞지 않습니다':noFn(m)?'SAIL:41 저장소에 정리 기능이 아직 적용되지 않았습니다':sailMsg(m))}
+  if(!plan.length) return toast('정리할 첨부가 없습니다');
+  const used=plan.filter(x=>x.used), sum=plan.reduce((n,x)=>n+(+x.sz||0),0);
+  if(!confirm(`첨부 ${plan.length}개 · ${mbs(sum)} 를 SAIL:41 저장소에서 지웁니다.\n· 어느 글에서도 쓰지 않는 것 ${plan.length-used.length}개\n`+(used.length?`· ${days}일 지난 41망 첨부 ${used.length}개 — 먼저 이 기기의 폴더 「41망 보관」에 내려받고, 받은 것만 지웁니다. 글은 남고 첨부만 빠집니다.\n`:'')+'\n지운 것은 되돌릴 수 없습니다. 계속할까요?')){sailRpc('ictc_purge_done',{p_edit_pin:pin.trim()}).catch(()=>{}); return}
+  let names=plan.filter(x=>!x.used).map(x=>x.name), kept=0, skip=0;
+  if(used.length){S.ffs=S.ffs||[]; let fo=S.ffs.find(x=>x.name==='41망 보관'); if(!fo){fo={id:uid(),name:'41망 보관'}; S.ffs.push(fo); save()}
+    for(let i=0;i<used.length;i++){const x=used[i]; toast(`내려받는 중 ${i+1}/${used.length}`);
+      try{if(!filesReady) throw 0; const r=await fetch(`${c.supabaseUrl}/storage/v1/object/public/sail41/${x.name}`,{cache:'no-store'}); if(!r.ok) throw 0; const bl=await r.blob(); await addFiles([new File([bl],x.name.split('/').slice(1).join('_'),{type:bl.type||'application/octet-stream'})],fo.id); names.push(x.name); kept++}catch(e){skip++}}}
+  const H={apikey:c.supabaseAnonKey,Authorization:'Bearer '+c.supabaseAnonKey,'Content-Type':'application/json'}; let fail=0;
+  for(let i=0;i<names.length;i+=100){toast(`지우는 중 ${Math.min(i+100,names.length)}/${names.length}`); try{const r=await fetch(`${c.supabaseUrl}/storage/v1/object/sail41`,{method:'DELETE',headers:H,body:JSON.stringify({prefixes:names.slice(i,i+100)})}); if(!r.ok) fail++}catch(e){fail++}}
+  let n=0; try{n=await sailRpc('ictc_purge_done',{p_edit_pin:pin.trim()})||0}catch(e){}
+  rtPing('chat'); toast(`첨부 ${n}개를 정리했습니다`+(kept?` · ${kept}개는 「41망 보관」 폴더에 있습니다`:'')+(skip?` · ${skip}개는 내려받지 못해 그대로 두었습니다`:'')+(fail||n<names.length?' · 일부는 지워지지 않았습니다':'')); usageLoad(true)}
 // 서버가 살아 있는지 30초마다 가볍게 확인한다(공유를 꺼 두었거나 코드를 아직 안 넣었어도 표시가 맞게)
 async function gmCheck(){if(SYN.busy||document.hidden) return; const was=GM.ok+'/'+GM.auth, had=GM.ok, auth0=GM.auth; if(!GM.url){await gmFind()} else{try{const c=new AbortController(), t=setTimeout(()=>c.abort(),/^http:\/\/localhost/.test(GM.url)?4500:9000), r=await fetch(GM.url+'/api/gm/ping',{cache:'no-store',signal:c.signal,headers:GM.tok?{Authorization:'Bearer '+GM.tok}:{}}); clearTimeout(t); const j=await r.json(); GM.ok=!!(j&&j.app==='gongmile'); GM.auth=GM.ok&&!!j.auth; if(GM.ok){GM.miss=0; const o=JSON.stringify(GM.pub||{}); GM.pub=j; if(o!==JSON.stringify(j)) gmPaint()}}catch(e){if(!await gmFind()){GM.miss=(GM.miss||0)+1; if(had&&GM.miss<2){GM.ok=true; GM.auth=auth0; setTimeout(gmCheck,8000)}}}}
   if(was!==GM.ok+'/'+GM.auth){gmPaint(); if(GM.ok&&GM.auth) sync()}}
