@@ -273,6 +273,12 @@ test('저장소 사용량 · 첨부 정리: 편집 PIN, 내려받고 지우기',
   eq(await p.evaluate(() => FILES.filter(f => f.f === (S.ffs.find(x => x.name === '41망 보관') || {}).id).map(f => f.name)), ['room1_u1.png'], '지우기 전에 이 기기에 보관'); eq(o.errors, [], '화면 오류'); await o.cx.close();
 });
 
+test('색 뽑기: 화면에서 고른 색을 복사하고 RGB 로 보여 준다', async () => {
+  const { p, cx, errors } = await open(); await cx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await p.evaluate(() => { window.EyeDropper = class { open() { return Promise.resolve({ sRGBHex: '#1a2B3c' }); } }; openApp('tools'); }); await p.click('#w-tools [data-pick]'); await p.waitForTimeout(400);
+  eq(await p.locator('#w-tools .pick button').innerText(), '#1A2B3C · R 26 G 43 B 60', '색 표시'); eq(await p.evaluate(() => navigator.clipboard.readText()), '#1A2B3C', '복사'); eq(errors, [], '화면 오류'); await cx.close();
+});
+
 test('폰: 아래 고정 줄, 뒤로 가기로 하나씩 닫기', async () => {
   const { p, cx, errors } = await open({ phone: true, ui: { pfull: false } });
   ok(await p.locator('#pbar').isVisible(), '아래 줄'); const bar = await p.locator('#pbar').boundingBox(), cal = await p.locator('.cal').boundingBox(); ok(cal.y + cal.height <= bar.y + 1, '달력과 겹치지 않는다');

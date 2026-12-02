@@ -244,6 +244,7 @@ body.fx:not(.dark) #tbar{background:rgba(255,255,255,.78);backdrop-filter:blur(1
 #tb-start{background:var(--ac)!important;color:#fff!important;padding:0 14px 0 8px!important;flex:none} #tb-start b{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.22);font-size:11.5px;font-weight:900;letter-spacing:-.5px} #tb-start:hover{filter:brightness(1.1)}
 #tb-wins,#tb-os{display:flex;gap:4px;min-width:0;overflow:hidden} #tb-os:not(:empty){padding-left:8px;margin-left:4px;border-left:1px solid rgba(127,127,127,.35)} #tb-os{flex-shrink:5}
 #tb-wins button svg{font-size:17px;flex:none} #tb-wins button.on{background:rgba(127,127,127,.24);box-shadow:inset 0 -2px 0 var(--ac)} #tb-wins i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:14px;opacity:.6;flex:none} #tb-wins i:hover{opacity:1;background:rgba(127,127,127,.35)}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px} .pick i{display:inline-block;width:18px;height:18px;border-radius:5px;border:1px solid var(--ln);margin-right:8px;vertical-align:-4px}
 #tb-os img{width:22px;height:22px;flex:none;object-fit:contain}
 #tb-os em{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:rgba(127,127,127,.3);font-size:12px;font-weight:800;flex:none}
 #tb-tray{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;padding:0 6px;cursor:pointer;flex:none} #tb-tray b{font-size:15px;font-variant-numeric:tabular-nums} #tb-tray small{font-size:11.5px;color:var(--side-mu)}
@@ -960,7 +961,7 @@ async function addFiles(list,f){let n=0;
 addEventListener('dragover',e=>e.preventDefault()); addEventListener('drop',e=>e.preventDefault());
 
 /* ── 창 ── */
-const WIN={manual:[720,620],notes:[900,580],calc:[360,540],trash:[760,540],shift:[760,860],gallery:[900,640],files:[960,580],kfolder:[880,330],tools:[560,290],sail:[760,640],hub:[600,860],layout:[640,820],web:[1360,880],quick:[640,560],brief:[640,720],report:[760,820],free:[640,760],dday:[720,780],health:[720,820],find:[900,720],pcdb:[760,660]};
+const WIN={manual:[720,620],notes:[900,580],calc:[360,540],trash:[760,540],shift:[760,860],gallery:[900,640],files:[960,580],kfolder:[880,330],tools:[640,330],sail:[760,640],hub:[600,860],layout:[640,820],web:[1360,880],quick:[640,560],brief:[640,720],report:[760,820],free:[640,760],dday:[720,780],health:[720,820],find:[900,720],pcdb:[760,660]};
 let z=20, selF='f0', selN=null, selFF='dl', selG=null, selAlb='', selMode=false, galSkip=0, shM=new Date(); const selP=new Set();
 function openApp(k){let w=$('#w-'+k);
   if(!w){w=document.createElement('section');w.className='win';w.id='w-'+k;const[W,H]=WIN[k],n=document.querySelectorAll('.win').length;
@@ -1125,7 +1126,7 @@ const RENDER={
   kfolder:b=>{b.innerHTML=`<div class="fd-tb" style="margin:-6px 0 6px"><span style="color:var(--mu);font-size:14.5px">${KED?'주소를 바꾸거나 넣습니다':''}</span><span class="sp"></span><button class="btn sm ${KED?'pri':''}" data-a="ked">${KED?'편집 끝':'편집'}</button></div>
     <div class="tiles">${KL.map(([k,n])=>`<div class="tw">${tile(`data-l="${k}"`,'link',S.links[k]?'#2457D6':'#A3ACBD',n,KED?(S.links[k]?S.links[k].replace(/^https?:\/\//,''):'주소 없음'):(S.links[k]?'':'주소 없음'),iconFor(k))}${KED?`<button class="btn sm" data-ed="${k}">${S.links[k]?'주소 바꾸기':'주소 넣기'}</button>`:''}</div>`).join('')}</div>`;
     for(const [k] of KL) if(S.links[k]) appIds(S.links[k])},   // 누르기 전에 미리 계산해 둔다(누를 때 바로 뜨게)
-  tools:b=>b.innerHTML=`<div class="tiles">${['calc','notes','shift'].map(k=>tile(`data-app="${k}"`,APPS[k][1],APPS[k][2],APPS[k][0])).join('')}</div>`,
+  tools:b=>b.innerHTML=`<div class="tiles">${['calc','notes','shift'].map(k=>tile(`data-app="${k}"`,APPS[k][1],APPS[k][2],APPS[k][0])).join('')}${tile('data-pick="1"','image','#D9485F','색 뽑기')}</div>${PICK.length?`<div class="pick">${PICK.map(c=>{const n=parseInt(c.slice(1),16), r=n>>16, g=n>>8&255, bl=n&255; return `<button type="button" class="btn sm" data-hex="${c}" title="눌러서 다시 복사"><i style="background:${c}"></i>${c.toUpperCase()} · R ${r} G ${g} B ${bl}</button>`}).join('')}</div>`:''}`,
   files:b=>{const fa=ffAll(); if(!fa.some(f=>f[0]===selFF)) selFF='dl'; const list=live(selFF), cur=fa.find(f=>f[0]===selFF), clip=FCLIP.ids.filter(id=>fileById(id)).length;
     b.innerHTML=`<div class="fd"><div class="fd-l" data-zone="l">${fa.map(f=>`<button class="f ${f[0]===selFF?'on':''}" data-ff="${esc(f[0])}" title="오른쪽 단추: 이름 바꾸기 · 새 폴더 · 붙여넣기">${ic('folder')}<span>${esc(f[1])}${f[2]?` <small style="color:var(--mu);font-weight:500">${f[2]}</small>`:''}</span><small style="color:var(--mu)">${live(f[0]).length}</small></button>`).join('')}<button class="f" data-a="newf" style="color:var(--mu)">${ic('plus')}<span>새 폴더</span></button></div>
       <div class="fd-r" data-zone="r"><div class="fd-tb"><b style="font-size:18px">${esc(cur[1])}</b><span style="color:var(--mu);font-size:14px">오른쪽 단추(폰은 길게 누르기)로 이름 바꾸기 · 복사 · 잘라내기 · 붙여넣기</span><span class="sp"></span>${clip?`<button class="btn sm" data-a="paste">붙여넣기 ${clip}</button>`:''}<button class="btn sm pri" data-a="add">${ic('plus')}파일 넣기</button></div>
@@ -1163,7 +1164,7 @@ function noteIn(){const n=S.notes.find(x=>x.id===selN); if(!n) return; n.t=$('#n
 /* 바로가기를 브라우저 탭이 아닌 앱 창으로: 윈도우 연결 도우미(2 이상)가 크롬·엣지를 --app 으로 띄운다. 도우미가 없거나 폰이면 예전처럼 새 탭 */
 let KED=false; const APPID={};
 /* ── 상태 점검: 무엇이 연결돼 있고 무엇을 해야 하는지 한 화면에. 새 판이 올라왔는지도 스스로 확인한다 ── */
-const HELPER_NEED=9, VER={h0:'',h1:'',lm:'',at:0,new:false};
+const PICK=[]; const HELPER_NEED=9, VER={h0:'',h1:'',lm:'',at:0,new:false};
 async function verCheck(force){if(location.protocol==='file:'||(!force&&document.hidden)) return; try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const tx=await r.text(), h=lockHash(tx); VER.lm=r.headers.get('last-modified')||VER.lm; VER.at=Date.now(); if(!VER.h0) VER.h0=h; VER.h1=h;
     if(VER.h1!==VER.h0&&!VER.new){VER.new=true; document.body.classList.add('newver'); toast('0mile 새 판이 올라왔습니다',()=>location.reload()); const t=$('#toast button'); if(t) t.textContent='새로고침'; refresh()}}catch(e){}}
 setTimeout(()=>verCheck(true),4000); setInterval(()=>verCheck(),6e5); document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-VER.at>12e4) verCheck()});
@@ -1368,7 +1369,9 @@ const ACT={
   sail:e=>{const li=e.target.closest('[data-id]'), b=e.target.closest('[data-a]'); if(li) return sailShow(+li.dataset.id.slice(5)); if(!b) return; const a=b.dataset.a;
     if(a==='sync') sailSync(true); else if(a==='open') ext(SAIL_URL); else if(a==='off'){localStorage.removeItem('gm0.sail.me');localStorage.removeItem('gm0.sail.view');localStorage.removeItem('gm0.sail.cache');SAIL.items=[];SAIL.at=0;SAIL.lock=false;sailSync()}},
   kfolder:e=>{const ed=e.target.closest('[data-ed]'), l=e.target.closest('[data-l]'); if(e.target.closest('[data-a=ked]')){KED=!KED; return refresh()} if(ed) return setLink(ed.dataset.ed); if(l){const u=S.links[l.dataset.l]; if(!u||KED) return setLink(l.dataset.l); l.classList.add('go'); setTimeout(()=>l.classList.remove('go'),700); brOpen(u,KL.find(x=>x[0]===l.dataset.l)[1])}},
-  tools:e=>{const b=e.target.closest('[data-app]'); if(b) openApp(b.dataset.app)},
+  tools:async e=>{const b=e.target.closest('[data-app]'); if(b) return openApp(b.dataset.app); const h=e.target.closest('[data-hex]'); if(h) return textAct('copy',h.dataset.hex.toUpperCase());
+    if(e.target.closest('[data-pick]')){if(!window.EyeDropper) return toast('이 브라우저는 화면 색 뽑기를 지원하지 않습니다 (PC 의 크롬 · 엣지에서 됩니다)');
+      try{const r=await new EyeDropper().open(), c=String(r.sRGBHex||'').toLowerCase(); if(!/^#[0-9a-f]{6}$/.test(c)) return; PICK.unshift(c); PICK.splice(6); try{await navigator.clipboard.writeText(c.toUpperCase())}catch(x){} refresh(); toast(c.toUpperCase()+' 를 복사했습니다')}catch(x){}}},
   files:e=>{const ff=e.target.closest('[data-ff]'), b=e.target.closest('[data-a]'); if(ff){selFF=ff.dataset.ff;return refresh()} if(!b) return; const a=b.dataset.a, o=fileById(b.dataset.id);
     if(a==='add') return pick('',l=>addFiles(l,selFF)); if(a==='newf') return ffNew(); if(a==='paste') return fPaste(selFF); if(!o) return;
     if(a==='open') return fOpen(o); if(a==='mvto') return ctxMenu(e,ffAll().filter(f=>f[0]!==o.f).map(f=>['folder',`「${f[1]}」 폴더로`,()=>fMove([o.id],f[0])]));

@@ -104,13 +104,15 @@ public class ZmCursor : Form {
   [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
   [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
   [StructLayout(LayoutKind.Sequential)] struct POINT { public int X; public int Y; }
-  const int D = 24;
+  const int D = 24, HOLE = 12;
   System.Windows.Forms.Timer tm = new System.Windows.Forms.Timer();
   int lx = -9999, ly = -9999, n = 0;
   public ZmCursor() {
     FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
     AutoScaleMode = AutoScaleMode.None; BackColor = Color.FromArgb(255, 170, 0); Opacity = 0.55; Width = D; Height = D; Left = -200; Top = -200;
-    GraphicsPath g = new GraphicsPath(); g.AddEllipse(0, 0, D, D); Region = new Region(g);
+    // ring, not a filled dot: the pixels right under the pointer stay untouched, so color pickers (eyedropper) read the real color
+    GraphicsPath g = new GraphicsPath(); g.AddEllipse(0, 0, D, D); Region rg = new Region(g);
+    GraphicsPath hole = new GraphicsPath(); hole.AddEllipse(D / 2 - HOLE / 2, D / 2 - HOLE / 2, HOLE, HOLE); rg.Exclude(hole); Region = rg;
     tm.Interval = 15; tm.Tick += delegate { Step(); }; tm.Start();
   }
   protected override bool ShowWithoutActivation { get { return true; } }
